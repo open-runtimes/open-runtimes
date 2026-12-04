@@ -271,14 +271,21 @@ export const action = async (logger: Logger, ctx: any) => {
         let executed = true;
         deadline = Date.now() + safeTimeoutConst * 1000;
 
+        // Until it fires, a pending timer holds this execution in memory, so
+        // clear it as soon as the race is settled.
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const timeoutPromise = new Promise((promiseRes) => {
-          setTimeout(() => {
+          timer = setTimeout(() => {
             executed = false;
             promiseRes(true);
           }, safeTimeoutConst * 1000);
         });
 
-        await Promise.race([execute(), timeoutPromise]);
+        try {
+          await Promise.race([execute(), timeoutPromise]);
+        } finally {
+          clearTimeout(timer);
+        }
 
         if (!executed) {
           context.error("Execution timed out.");
