@@ -43,6 +43,23 @@ class Express extends Serverless
         self::assertEquals(200, $response['code']);
     }
 
+    public function testTimeoutAfterDisconnect(): void
+    {
+        // The client gives up after 1 second, before the 2-second execution timeout.
+        Client::execute(headers: ['x-action' => 'lateResponse', 'x-open-runtimes-timeout' => '2', 'x-open-runtimes-log-id' => 'disconnectedLogs'], timeout: 1);
+
+        \sleep(4);
+
+        // The timeout still ends the execution, and the handler's late response
+        // lands in its logs.
+        $errors = Client::getErrors('disconnectedLogs');
+        self::assertStringContainsString('Execution timed out.', $errors);
+        self::assertStringContainsString('Error after the execution timed out:', $errors);
+
+        $response = Client::execute(headers: ['x-action' => 'plaintextResponse']);
+        self::assertEquals(200, $response['code']);
+    }
+
     public function testNoResponse(): void
     {
         self::markTestSkipped('Function contract: an Express handler returns nothing, it calls res.');
