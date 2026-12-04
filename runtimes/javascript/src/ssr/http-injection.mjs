@@ -103,7 +103,9 @@ export function overrideEmit(originalEmit) {
       };
 
       if (req.safeTimeout !== null && req.safeTimeout !== undefined) {
-        setTimeout(() => {
+        // Until it fires, a pending timer holds this request and its response
+        // in memory, so clear it as soon as the response is done.
+        const timer = setTimeout(() => {
           if (!res.headersSent) {
             console.error("Execution timed out.");
             res.statusCode = 500;
@@ -113,6 +115,7 @@ export function overrideEmit(originalEmit) {
             execution.timedOut = true;
           }
         }, req.safeTimeout * 1000);
+        res.once("close", () => clearTimeout(timer));
       }
 
       dispatch();
