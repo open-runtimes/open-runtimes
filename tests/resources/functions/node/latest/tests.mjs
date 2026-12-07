@@ -132,6 +132,15 @@ When you can have two!
 					yield "second\n";
 				})(),
 			);
+		case "streamActive":
+			return context.res.sendStream(
+				(async function* () {
+					for (let i = 0; i < 8; i++) {
+						yield "tick\n";
+						await new Promise((resolve) => setTimeout(resolve, 500));
+					}
+				})(),
+			);
 		case "streamEmpty":
 			return context.res.sendStream((async function* () {})(), 200);
 		case "streamSingle":
