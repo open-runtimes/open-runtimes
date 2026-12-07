@@ -166,6 +166,19 @@ func main(context: RuntimeContext) async throws -> RuntimeOutput {
             return chunk
         }
         return context.res.sendStream(chunks)
+    case "streamActive":
+        let chunks = AsyncStream<Int> { continuation in
+            for index in 0 ... 8 {
+                continuation.yield(index)
+            }
+            continuation.finish()
+        }.map { index in
+            if index > 0 {
+                try await Task.sleep(nanoseconds: 500_000_000)
+            }
+            return index < 8 ? "tick\n" : ""
+        }
+        return context.res.sendStream(chunks)
     case "streamEmpty":
         let chunks = AsyncStream<String> { continuation in
             continuation.finish()
