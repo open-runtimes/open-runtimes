@@ -325,7 +325,7 @@ suspend fun action(
     if (source != null) {
         val remaining = if (safeTimeout > 0) (deadline - System.nanoTime()).nanoseconds else Duration.INFINITE
         ctx.status(output.statusCode)
-        stream(ctx, source, context, logger, remaining)
+        stream(ctx, source, context, logger, remaining, if (safeTimeout > 0) safeTimeout.seconds else Duration.INFINITE)
         return
     }
 
@@ -340,33 +340,42 @@ suspend fun stream(
     context: RuntimeContext,
     logger: RuntimeLogger,
     timeout: Duration,
+    idle: Duration,
 ) {
     val out = ctx.res.outputStream
     var failed = false
 
+    val chunks =
+        source
+            .catch { e ->
+                val sw = StringWriter()
+                val pw = PrintWriter(sw)
+                e.printStackTrace(pw)
+
+                context.error(sw.toString())
+                failed = true
+            }.buffer(Channel.RENDEZVOUS)
+            .produceIn(CoroutineScope(coroutineContext + Job()))
+
     try {
-        val completed =
-            withTimeoutOrNull(timeout) {
-                source
-                    .catch { e ->
-                        val sw = StringWriter()
-                        val pw = PrintWriter(sw)
-                        e.printStackTrace(pw)
-
-                        context.error(sw.toString())
-                        failed = true
-                    }.collect { chunk ->
-                        out.write(if (chunk is ByteArray) chunk else chunk.toString().toByteArray())
-                        out.flush()
-                    }
+        // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+        var silence = timeout
+        while (true) {
+            val next = withTimeoutOrNull(silence) { chunks.receiveCatching() }
+            if (next == null) {
+                context.error("Execution timed out.")
+                failed = true
+                break
             }
-
-        if (completed == null) {
-            context.error("Execution timed out.")
-            failed = true
+            val chunk = next.getOrNull() ?: break
+            out.write(if (chunk is ByteArray) chunk else chunk.toString().toByteArray())
+            out.flush()
+            silence = idle
         }
     } catch (e: IOException) {
         // The client disconnected
+    } finally {
+        chunks.cancel()
     }
 
     logger.end()
