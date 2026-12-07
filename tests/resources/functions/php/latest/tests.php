@@ -139,6 +139,13 @@ When you can have two!
                 \sleep(5);
                 yield "second\n";
             })());
+        case 'streamActive':
+            return $context->res->sendStream((function () {
+                for ($i = 0; $i < 8; $i++) {
+                    yield "tick\n";
+                    \usleep(500000);
+                }
+            })());
         case 'streamEmpty':
             return $context->res->sendStream((function () {
                 yield from [];
