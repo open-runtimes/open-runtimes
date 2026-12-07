@@ -8,4 +8,5 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  open_runtimes: ^0.1.0
   shelf: ^1.4.1
