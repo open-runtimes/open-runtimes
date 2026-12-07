@@ -346,7 +346,9 @@ Future<shelf.Response> action(
   if (output['stream'] != null) {
     responseHeaders.remove('content-length');
 
-    Duration? idle = safeTimeout == null ? null : Duration(seconds: safeTimeout);
+    Duration? idle = safeTimeout == null
+        ? null
+        : Duration(seconds: safeTimeout);
 
     return shelf.Response(
       output['statusCode'],
