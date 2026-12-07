@@ -243,13 +243,13 @@ def action(request, response, logger)
     body = Enumerator.new do |out|
       # Puma corks the socket, which holds each chunk back for up to 200ms
       request.env['puma.socket'].setsockopt(Socket::IPPROTO_TCP, Socket::TCP_CORK, 0)
-      remaining = [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.001].max unless deadline.nil?
 
       begin
-        Timeout.timeout(remaining) do
-          loop do
-            out << output['stream'].next.to_s
-          end
+        # The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+        loop do
+          remaining = [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.001].max unless deadline.nil?
+          Timeout.timeout(remaining) { out << output['stream'].next.to_s }
+          deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + safe_timeout unless deadline.nil?
         end
       rescue Puma::ConnectionError
         raise
