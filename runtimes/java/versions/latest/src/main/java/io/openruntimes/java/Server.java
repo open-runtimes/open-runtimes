@@ -371,7 +371,8 @@ public class Server {
       int safeTimeout,
       long deadline) {
     AtomicBoolean timedOut = new AtomicBoolean();
-    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending
+    // runs on
     AtomicLong silence = new AtomicLong(deadline);
     Callable<Void> write =
         () -> {
