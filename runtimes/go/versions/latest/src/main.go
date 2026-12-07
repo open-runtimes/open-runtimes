@@ -320,6 +320,15 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 			controller.Flush()
 		}
 
+		// The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+		var silence <-chan time.Time
+		var idle *time.Timer
+		if safeTimeout != 0 {
+			idle = time.NewTimer(time.Duration(safeTimeout) * time.Second)
+			defer idle.Stop()
+			silence = idle.C
+		}
+
 	write:
 		for {
 			select {
@@ -333,7 +342,10 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 				if controller.Flush() != nil {
 					break write
 				}
-			case <-deadline:
+				if idle != nil {
+					idle.Reset(time.Duration(safeTimeout) * time.Second)
+				}
+			case <-silence:
 				failure = errors.New("Execution timed out.")
 				break write
 			case <-r.Context().Done():
