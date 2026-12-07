@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import org.eclipse.jetty.server.Request;
 
 public class Server {
@@ -370,6 +371,8 @@ public class Server {
       int safeTimeout,
       long deadline) {
     AtomicBoolean timedOut = new AtomicBoolean();
+    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+    AtomicLong silence = new AtomicLong(deadline);
     Callable<Void> write =
         () -> {
           OutputStream out = ctx.res().getOutputStream();
@@ -385,6 +388,7 @@ public class Server {
             try {
               out.write(bytes);
               out.flush();
+              silence.set(System.nanoTime() + TimeUnit.SECONDS.toNanos(safeTimeout));
             } catch (IOException e) {
               // Connection closed
               break;
@@ -397,12 +401,19 @@ public class Server {
     try {
       if (safeTimeout > 0) {
         Future<Void> future = executor.submit(write);
-        try {
-          future.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
-        } catch (TimeoutException e) {
-          timedOut.set(true);
-          future.cancel(true);
-          failure = "Execution timed out.";
+        while (true) {
+          try {
+            future.get(silence.get() - System.nanoTime(), TimeUnit.NANOSECONDS);
+            break;
+          } catch (TimeoutException e) {
+            if (silence.get() > System.nanoTime()) {
+              continue;
+            }
+            timedOut.set(true);
+            future.cancel(true);
+            failure = "Execution timed out.";
+            break;
+          }
         }
       } else {
         write.call();
