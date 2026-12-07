@@ -8,6 +8,7 @@
 #include "RuntimeLogger.h"
 #include "{entrypointFile}"
 #include <vector>
+#include <atomic>
 #include <numeric>
 #include <fstream>
 
@@ -423,8 +424,10 @@ int main()
                     if (output.stream)
                     {
                         const std::shared_ptr<drogon::HttpResponse> streamRes = drogon::HttpResponse::newAsyncStreamResponse(
-                            [stream = output.stream, first, context, logger, timeout, deadline](drogon::ResponseStreamPtr responseStream) {
-                                std::thread([stream, first, context, logger, timeout, deadline, responseStream = std::move(responseStream)]() mutable {
+                            [stream = output.stream, first, context, logger, timeout](drogon::ResponseStreamPtr responseStream) {
+                                std::thread([stream, first, context, logger, timeout, responseStream = std::move(responseStream)]() mutable {
+                                    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+                                    std::atomic<std::chrono::steady_clock::time_point> sent(std::chrono::steady_clock::now());
                                     std::thread thread([&]() {
                                         try {
                                             for (auto chunk = first; chunk; chunk = stream())
@@ -434,6 +437,7 @@ int main()
                                                 {
                                                     break;
                                                 }
+                                                sent = std::chrono::steady_clock::now();
                                             }
                                         } catch (const std::exception &e)
                                         {
@@ -446,9 +450,12 @@ int main()
 
                                     std::future<void> waiter = std::async(std::launch::async, &std::thread::join, &thread);
 
-                                    if (timeout != -1 && waiter.wait_until(deadline) == std::future_status::timeout) {
-                                        context.error("Execution timed out.");
-                                        pthread_cancel(thread.native_handle());
+                                    while (timeout != -1 && waiter.wait_until(sent.load() + std::chrono::seconds(timeout)) == std::future_status::timeout) {
+                                        if (std::chrono::steady_clock::now() >= sent.load() + std::chrono::seconds(timeout)) {
+                                            context.error("Execution timed out.");
+                                            pthread_cancel(thread.native_handle());
+                                            break;
+                                        }
                                     }
 
                                     waiter.wait();
