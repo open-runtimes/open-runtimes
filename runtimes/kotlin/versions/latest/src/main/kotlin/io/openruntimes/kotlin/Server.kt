@@ -27,6 +27,7 @@ import kotlin.reflect.full.memberFunctions
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 val gson: Gson = GsonBuilder().serializeNulls().create()
 val gsonInternal: Gson = GsonBuilder().serializeNulls().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create()
@@ -359,18 +360,23 @@ suspend fun stream(
 
     try {
         // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-        var silence = timeout
+        var silence = TimeSource.Monotonic.markNow() + timeout
         while (true) {
-            val next = withTimeoutOrNull(silence) { chunks.receiveCatching() }
+            val next = withTimeoutOrNull(-silence.elapsedNow()) { chunks.receiveCatching() }
             if (next == null) {
                 context.error("Execution timed out.")
                 failed = true
                 break
             }
             val chunk = next.getOrNull() ?: break
-            out.write(if (chunk is ByteArray) chunk else chunk.toString().toByteArray())
+            val bytes = if (chunk is ByteArray) chunk else chunk.toString().toByteArray()
+            // Sending nothing must not reset the timeout
+            if (bytes.isEmpty()) {
+                continue
+            }
+            out.write(bytes)
             out.flush()
-            silence = idle
+            silence = TimeSource.Monotonic.markNow() + idle
         }
     } catch (e: IOException) {
         // The client disconnected
