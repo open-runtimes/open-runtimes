@@ -391,7 +391,13 @@ public class Server {
               out.flush();
               // Sending nothing must not reset the timeout
               if (bytes.length > 0) {
-                silence.set(System.nanoTime() + TimeUnit.SECONDS.toNanos(safeTimeout));
+                long now = System.nanoTime();
+                // A write that outlasted the silence must not earn a fresh one
+                if (safeTimeout > 0 && now >= silence.get()) {
+                  timedOut.set(true);
+                  break;
+                }
+                silence.set(now + TimeUnit.SECONDS.toNanos(safeTimeout));
               }
             } catch (IOException e) {
               // Connection closed
@@ -408,6 +414,9 @@ public class Server {
         while (true) {
           try {
             future.get(silence.get() - System.nanoTime(), TimeUnit.NANOSECONDS);
+            if (timedOut.get()) {
+              failure = "Execution timed out.";
+            }
             break;
           } catch (TimeoutException e) {
             if (silence.get() > System.nanoTime()) {
