@@ -505,7 +505,11 @@ const action = async (logger, req, res) => {
             resolve();
           };
           timer = setTimeout(timeOut, safeTimeout * 1000);
-          source.on("data", () => {
+          source.on("data", (chunk) => {
+            // Sending nothing must not reset the timeout
+            if (chunk.length === 0) {
+              return;
+            }
             clearTimeout(timer);
             timer = setTimeout(timeOut, safeTimeout * 1000);
           });
