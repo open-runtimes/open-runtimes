@@ -99,7 +99,8 @@ namespace DotNetRuntime
                         : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
                     await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
                     // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-                    if (_deadline != null)
+                    // Sending nothing must not reset it either
+                    if (_deadline != null && bytes.Length > 0)
                     {
                         stop.CancelAfter(_timeout * 1000);
                     }
