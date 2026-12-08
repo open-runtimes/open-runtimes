@@ -317,7 +317,7 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         };
 
         if ($safeTimeout !== null) {
-            Swoole\Coroutine::create($write);
+            $writer = Swoole\Coroutine::create($write);
             // pop() waits at least 1ms for a timeout of 0 or less, and returns false once the channel closes.
             $idle = \max($deadline - \microtime(true), 0.001);
             while (!$finished && $written->pop($idle) !== false) {
@@ -330,6 +330,10 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         if (!$finished) {
             $timedOut = true;
             $context->error('Execution timed out.');
+            // A source blocked waiting for its next chunk would otherwise keep the writer running
+            if (isset($writer)) {
+                Swoole\Coroutine::cancel($writer);
+            }
         }
 
         $logger->end();
