@@ -398,7 +398,8 @@ export const action = async (logger: Logger, ctx: any) => {
             ? new TextEncoder().encode(next.value)
             : next.value,
         );
-        if (timeOut !== undefined) {
+        // Sending nothing must not reset the timeout
+        if (timeOut !== undefined && next.value.length > 0) {
           clearTimeout(timer);
           timer = setTimeout(timeOut, safeTimeout! * 1000);
         }
