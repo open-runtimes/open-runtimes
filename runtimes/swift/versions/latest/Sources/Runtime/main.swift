@@ -281,6 +281,11 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
                                 guard await write(data) else {
                                     break
                                 }
+                                // A write that outlasted the silence must not earn a fresh one
+                                if safeTimeout > 0, DispatchTime.now().uptimeNanoseconds >= silence {
+                                    timedOut = true
+                                    break
+                                }
                                 silence = DispatchTime.now().uptimeNanoseconds + UInt64(max(safeTimeout, 0)) * 1_000_000_000
                             }
                             guard safeTimeout > 0 else {
