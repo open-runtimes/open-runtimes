@@ -389,7 +389,10 @@ public class Server {
             try {
               out.write(bytes);
               out.flush();
-              silence.set(System.nanoTime() + TimeUnit.SECONDS.toNanos(safeTimeout));
+              // Sending nothing must not reset the timeout
+              if (bytes.length > 0) {
+                silence.set(System.nanoTime() + TimeUnit.SECONDS.toNanos(safeTimeout));
+              }
             } catch (IOException e) {
               // Connection closed
               break;
