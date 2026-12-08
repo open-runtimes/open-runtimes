@@ -342,7 +342,8 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 				if controller.Flush() != nil {
 					break write
 				}
-				if idle != nil {
+				// Sending nothing must not reset the timeout
+				if idle != nil && len(chunk) > 0 {
 					idle.Reset(time.Duration(safeTimeout) * time.Second)
 				}
 			case <-silence:
