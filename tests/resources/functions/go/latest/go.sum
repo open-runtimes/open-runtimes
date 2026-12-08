@@ -1,7 +1,7 @@
 github.com/go-resty/resty/v2 v2.11.0 h1:i7jMfNOJYMp69lq7qozJP+bjgzfAzeOhuGlyDrqxT/8=
 github.com/go-resty/resty/v2 v2.11.0/go.mod h1:iiP/OpA0CkcL3IGt1O0+/SIItFUbkkyw5BGXiVdTu+A=
-github.com/open-runtimes/types-for-go/v4 v4.0.11 h1:jFAfLQG8ro5yDCPElmtoai5362ViDXQ+HS3TTw8K7RI=
-github.com/open-runtimes/types-for-go/v4 v4.0.11/go.mod h1:L6N4mNQFedFSlX5hOKmtjUTZdqD691YZlVtXOxC5DSw=
+github.com/open-runtimes/types-for-go/v4 v4.1.0 h1:0gBIDnWae9NX0o1kFSw2h4545A4p1+bXVWLM/Z2Auf0=
+github.com/open-runtimes/types-for-go/v4 v4.1.0/go.mod h1:L6N4mNQFedFSlX5hOKmtjUTZdqD691YZlVtXOxC5DSw=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
 golang.org/x/crypto v0.0.0-20210921155107-089bfa567519/go.mod h1:GvvjBRRGRdwPK5ydBHafDWAxML/pGHZbMvKqRZ5+Abc=
