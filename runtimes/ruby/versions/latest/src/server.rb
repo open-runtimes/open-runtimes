@@ -248,11 +248,14 @@ def action(request, response, logger)
         # The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
         loop do
           remaining = [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.001].max unless deadline.nil?
-          chunk = Timeout.timeout(remaining) { output['stream'].next.to_s }
+          chunk = Timeout.timeout(remaining) do
+            next_chunk = output['stream'].next.to_s
+            out << next_chunk unless next_chunk.empty?
+            next_chunk
+          end
           # Sending nothing must not reset the timeout
           next if chunk.empty?
 
-          out << chunk
           deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + safe_timeout unless deadline.nil?
         end
       rescue Puma::ConnectionError
