@@ -432,8 +432,12 @@ int main()
                                         try {
                                             for (auto chunk = first; chunk; chunk = stream())
                                             {
-                                                // drogon frames an empty chunk as the end of the stream
-                                                if (!chunk->empty() && !responseStream->send(*chunk))
+                                                // drogon frames an empty chunk as the end of the stream, and sending nothing must not reset the timeout
+                                                if (chunk->empty())
+                                                {
+                                                    continue;
+                                                }
+                                                if (!responseStream->send(*chunk))
                                                 {
                                                     break;
                                                 }
