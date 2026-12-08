@@ -315,11 +315,6 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 		var failure error
 		controller := http.NewResponseController(w)
 
-		if started {
-			w.Write(first)
-			controller.Flush()
-		}
-
 		// The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
 		var silence <-chan time.Time
 		var idle *time.Timer
@@ -329,6 +324,11 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 			idle = time.NewTimer(time.Duration(safeTimeout) * time.Second)
 			defer idle.Stop()
 			silence = idle.C
+		}
+
+		if started {
+			w.Write(first)
+			controller.Flush()
 		}
 
 	write:
