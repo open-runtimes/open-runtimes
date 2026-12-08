@@ -291,8 +291,14 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
             $logger->overrideNativeLogs();
             try {
                 foreach ($output['stream'] as $chunk) {
-                    // Swoole rejects an empty write.
-                    if ($timedOut || ($chunk !== '' && !$res->write($chunk))) {
+                    if ($timedOut) {
+                        return;
+                    }
+                    // Swoole rejects an empty write, and sending nothing must not reset the timeout
+                    if ($chunk === '') {
+                        continue;
+                    }
+                    if (!$res->write($chunk)) {
                         return;
                     }
                     $written?->push(true);
