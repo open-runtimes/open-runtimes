@@ -376,6 +376,12 @@ suspend fun stream(
             }
             out.write(bytes)
             out.flush()
+            // A write that outlasted the silence must not earn a fresh one
+            if (silence.hasPassedNow()) {
+                context.error("Execution timed out.")
+                failed = true
+                break
+            }
             silence = TimeSource.Monotonic.markNow() + idle
         }
     } catch (e: IOException) {
