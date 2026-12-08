@@ -323,7 +323,9 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 		// The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
 		var silence <-chan time.Time
 		var idle *time.Timer
+		var deadline time.Time
 		if safeTimeout != 0 {
+			deadline = time.Now().Add(time.Duration(safeTimeout) * time.Second)
 			idle = time.NewTimer(time.Duration(safeTimeout) * time.Second)
 			defer idle.Stop()
 			silence = idle.C
@@ -344,6 +346,12 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 				}
 				// Sending nothing must not reset the timeout
 				if idle != nil && len(chunk) > 0 {
+					// A write that outlasted the silence must not earn a fresh one
+					if time.Now().After(deadline) {
+						failure = errors.New("Execution timed out.")
+						break write
+					}
+					deadline = time.Now().Add(time.Duration(safeTimeout) * time.Second)
 					idle.Reset(time.Duration(safeTimeout) * time.Second)
 				}
 			case <-silence:
