@@ -419,7 +419,10 @@ Stream<List<int>> _streamBody(
     subscription
       ..onData((chunk) {
         controller.add(chunk);
-        arm();
+        // Sending nothing must not reset the timeout
+        if (chunk.isNotEmpty) {
+          arm();
+        }
       })
       ..onError(finish)
       ..onDone(finish)
