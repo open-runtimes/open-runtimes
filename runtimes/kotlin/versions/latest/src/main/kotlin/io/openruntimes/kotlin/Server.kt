@@ -27,7 +27,6 @@ import kotlin.reflect.full.memberFunctions
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 val gson: Gson = GsonBuilder().serializeNulls().create()
 val gsonInternal: Gson = GsonBuilder().serializeNulls().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create()
@@ -335,6 +334,8 @@ suspend fun action(
     ctx.status(output.statusCode).result(output.body)
 }
 
+private fun until(duration: Duration): Long = if (duration.isInfinite()) Long.MAX_VALUE else System.nanoTime() + duration.inWholeNanoseconds
+
 suspend fun stream(
     ctx: Context,
     source: Flow<Any>,
@@ -360,9 +361,10 @@ suspend fun stream(
 
     try {
         // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-        var silence = TimeSource.Monotonic.markNow() + timeout
+        var silence = until(timeout)
         while (true) {
-            val next = withTimeoutOrNull(-silence.elapsedNow()) { chunks.receiveCatching() }
+            val left = if (silence == Long.MAX_VALUE) Duration.INFINITE else (silence - System.nanoTime()).nanoseconds
+            val next = withTimeoutOrNull(left) { chunks.receiveCatching() }
             if (next == null) {
                 context.error("Execution timed out.")
                 failed = true
@@ -377,12 +379,12 @@ suspend fun stream(
             out.write(bytes)
             out.flush()
             // A write that outlasted the silence must not earn a fresh one
-            if (silence.hasPassedNow()) {
+            if (System.nanoTime() >= silence) {
                 context.error("Execution timed out.")
                 failed = true
                 break
             }
-            silence = TimeSource.Monotonic.markNow() + idle
+            silence = until(idle)
         }
     } catch (e: IOException) {
         // The client disconnected
