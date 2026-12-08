@@ -316,7 +316,8 @@ async def write(request, resp, source, written=None):
                 await resp.write(
                     chunk.encode("utf-8") if isinstance(chunk, str) else chunk
                 )
-                if written is not None:
+                # Sending nothing must not reset the timeout
+                if written is not None and len(chunk) > 0:
                     written[0] = time.monotonic()
             except ConnectionError:
                 return
