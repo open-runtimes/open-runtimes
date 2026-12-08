@@ -274,22 +274,29 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
                         // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
                         var timedOut = false
                         var chunk = first
+                        var silence = DispatchTime.now().uptimeNanoseconds + UInt64(safeTimeout) * 1_000_000_000
                         while let data = chunk {
-                            guard await write(data) else {
-                                break
+                            // Sending nothing must not reset the timeout
+                            if !data.isEmpty {
+                                guard await write(data) else {
+                                    break
+                                }
+                                silence = DispatchTime.now().uptimeNanoseconds + UInt64(safeTimeout) * 1_000_000_000
                             }
                             guard safeTimeout > 0 else {
                                 // swiftformat:disable:next hoistAwait, hoistTry
                                 chunk = try await annotateError(try await stream())
                                 continue
                             }
+                            let now = DispatchTime.now().uptimeNanoseconds
+                            let wait = silence > now ? silence - now : 0
                             let next = try await withThrowingTaskGroup(of: Data??.self) { group in
                                 group.addTask {
                                     // swiftformat:disable:next hoistAwait, hoistTry
                                     .some(try await annotateError(try await stream()))
                                 }
                                 group.addTask {
-                                    try await Task.sleep(nanoseconds: UInt64(safeTimeout) * 1_000_000_000)
+                                    try await Task.sleep(nanoseconds: wait)
                                     return .none
                                 }
 
