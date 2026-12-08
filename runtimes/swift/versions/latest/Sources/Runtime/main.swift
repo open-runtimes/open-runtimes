@@ -274,14 +274,14 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
                         // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
                         var timedOut = false
                         var chunk = first
-                        var silence = DispatchTime.now().uptimeNanoseconds + UInt64(safeTimeout) * 1_000_000_000
+                        var silence = DispatchTime.now().uptimeNanoseconds + UInt64(max(safeTimeout, 0)) * 1_000_000_000
                         while let data = chunk {
                             // Sending nothing must not reset the timeout
                             if !data.isEmpty {
                                 guard await write(data) else {
                                     break
                                 }
-                                silence = DispatchTime.now().uptimeNanoseconds + UInt64(safeTimeout) * 1_000_000_000
+                                silence = DispatchTime.now().uptimeNanoseconds + UInt64(max(safeTimeout, 0)) * 1_000_000_000
                             }
                             guard safeTimeout > 0 else {
                                 // swiftformat:disable:next hoistAwait, hoistTry
