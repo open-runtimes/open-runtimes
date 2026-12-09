@@ -151,7 +151,7 @@ entry = "Tests.cs"
 # No entry_no_export: the dotnet runtime binds `new Handler()` at compile time
 # and compiles every .cs file, so entrypoint-based no-export detection (503 on
 # missing export) cannot work with the current build model.
-versions = ["10", "8.0", "7.0", "6.0"]
+versions = ["11", "10", "8.0", "7.0", "6.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "dotnet tool install --global csharpier", check = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier check .'", write = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier format .'" }
 tools = "dotnet --version"
@@ -495,6 +495,7 @@ audit = false
 "17" = { base = "alpine:3.23.8" }
 
 [dotnet.build.versions]
+"11" = { base = "mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24" }
 "10" = { base = "mcr.microsoft.com/dotnet/sdk:10.0.404-alpine3.24" }
 "8.0" = { base = "mcr.microsoft.com/dotnet/sdk:8.0.428-alpine3.24" }
 "7.0" = { base = "mcr.microsoft.com/dotnet/sdk:7.0.410-alpine3.19" }
