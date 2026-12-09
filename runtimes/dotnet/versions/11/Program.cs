@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 
 namespace DotNetRuntime
 {
@@ -97,8 +96,7 @@ namespace DotNetRuntime
                 ? secretValue.ToString()
                 : string.Empty;
 
-            string serverSecret = Environment.GetEnvironmentVariable("OPEN_RUNTIMES_SECRET");
-            if (!string.IsNullOrEmpty(serverSecret) && secret != serverSecret)
+            if (!string.IsNullOrEmpty(OprConfig.Secret) && secret != OprConfig.Secret)
             {
                 return new CustomResponse(
                     "Unauthorized. Provide correct \"x-open-runtimes-secret\" header."u8.ToArray(),
@@ -133,20 +131,9 @@ namespace DotNetRuntime
                 }
             }
 
-            String enforcedHeadersString = Environment.GetEnvironmentVariable(
-                "OPEN_RUNTIMES_HEADERS"
-            );
-            if (string.IsNullOrEmpty(enforcedHeadersString))
+            foreach (var entry in OprConfig.Headers)
             {
-                enforcedHeadersString = "{}";
-            }
-
-            Dictionary<string, object> enforcedHeaders = JsonSerializer.Deserialize<
-                Dictionary<string, object>
-            >(enforcedHeadersString) ?? new Dictionary<string, object>();
-            foreach (KeyValuePair<string, object> entry in enforcedHeaders)
-            {
-                headers[entry.Key.ToLower()] = Convert.ToString(entry.Value);
+                headers[entry.Key] = entry.Value;
             }
 
             var hostHeader = request.Headers.TryGetValue("host", out var hostHeaderValue)
@@ -228,44 +215,91 @@ namespace DotNetRuntime
 
             RuntimeOutput? output = null;
             DateTime? deadline = null;
+            Handler? handler = null;
 
+            // Guard: Try to load module
             try
             {
-                if (safeTimout != -1)
-                {
-                    deadline = DateTime.UtcNow.AddSeconds(safeTimout);
-                    var result = await await Task.WhenAny<RuntimeOutput?>(
-                        Task.Run<RuntimeOutput?>(async () =>
-                        {
-                            await Task.Delay(safeTimout * 1000);
-                            return null;
-                        }),
-                        new Handler().Main(context)
-                    );
+                handler = new Handler();
 
-                    if (result != null)
-                    {
-                        output = result;
-                    }
-                    else
-                    {
-                        context.Error("Execution timed out.");
-                        output = context.Res.Text("", 500);
-                    }
-                }
-                else
+                // Verify Main method exists
+                var mainMethod = handler.GetType().GetMethod("Main");
+                if (mainMethod == null)
                 {
-                    output = await new Handler().Main(context);
+                    throw new MissingMethodException(
+                        "Function signature invalid. Did you forget to export a 'Main' function?"
+                    );
                 }
+            }
+            catch (TypeLoadException e)
+            {
+                context.Error($"Type not found: {e.Message}");
+                logger.RevertNativeLogs();
+                output = context.Res.Text("", 503, new Dictionary<string, string>());
+                handler = null;
+            }
+            catch (MissingMethodException e)
+            {
+                context.Error(e.Message);
+                logger.RevertNativeLogs();
+                output = context.Res.Text("", 503, new Dictionary<string, string>());
+                handler = null;
+            }
+            catch (MissingMemberException e)
+            {
+                context.Error($"Member not found: {e.Message}");
+                logger.RevertNativeLogs();
+                output = context.Res.Text("", 503, new Dictionary<string, string>());
+                handler = null;
             }
             catch (Exception e)
             {
-                context.Error(e.ToString());
-                output = context.Res.Text("", 500, new Dictionary<string, string>());
-            }
-            finally
-            {
+                context.Error($"Failed to load module: {e.Message}");
                 logger.RevertNativeLogs();
+                output = context.Res.Text("", 503, new Dictionary<string, string>());
+            }
+
+            // Execute user function
+            if (output == null && handler != null)
+            {
+                try
+                {
+                    if (safeTimout != -1)
+                    {
+                        deadline = DateTime.UtcNow.AddSeconds(safeTimout);
+                        var result = await await Task.WhenAny<RuntimeOutput?>(
+                            Task.Run<RuntimeOutput?>(async () =>
+                            {
+                                await Task.Delay(safeTimout * 1000);
+                                return null;
+                            }),
+                            handler.Main(context)
+                        );
+
+                        if (result != null)
+                        {
+                            output = result;
+                        }
+                        else
+                        {
+                            context.Error("Execution timed out.");
+                            output = context.Res.Text("", 500);
+                        }
+                    }
+                    else
+                    {
+                        output = await handler.Main(context);
+                    }
+                }
+                catch (Exception e)
+                {
+                    context.Error(e.ToString());
+                    output = context.Res.Text("", 500, new Dictionary<string, string>());
+                }
+                finally
+                {
+                    logger.RevertNativeLogs();
+                }
             }
 
             if (output == null)
