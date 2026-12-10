@@ -285,14 +285,23 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         $completed = false;
         $finished = false;
         $timedOut = false;
-        $write = function () use (&$output, $res, $logger, $context, &$completed, &$finished, &$timedOut) {
+        // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+        $written = $safeTimeout !== null ? new Swoole\Coroutine\Channel(1) : null;
+        $write = function () use (&$output, $res, $logger, $context, &$completed, &$finished, &$timedOut, $written) {
             $logger->overrideNativeLogs();
             try {
                 foreach ($output['stream'] as $chunk) {
-                    // Swoole rejects an empty write.
-                    if ($timedOut || ($chunk !== '' && !$res->write($chunk))) {
+                    if ($timedOut) {
                         return;
                     }
+                    // Swoole rejects an empty write, and sending nothing must not reset the timeout
+                    if ($chunk === '') {
+                        continue;
+                    }
+                    if (!$res->write($chunk)) {
+                        return;
+                    }
+                    $written?->push(true);
                 }
                 $completed = true;
             } catch (\Throwable $e) {
@@ -303,12 +312,17 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
                 $output = null;
                 $logger->revertNativeLogs();
                 $finished = true;
+                $written?->close();
             }
         };
 
         if ($safeTimeout !== null) {
-            // batch() ignores a timeout of 0 or less.
-            Swoole\Coroutine\batch([$write], \max($deadline - \microtime(true), 0.001));
+            $writer = Swoole\Coroutine::create($write);
+            // pop() waits at least 1ms for a timeout of 0 or less, and returns false once the channel closes.
+            $idle = \max($deadline - \microtime(true), 0.001);
+            while (!$finished && $written->pop($idle) !== false) {
+                $idle = $safeTimeout;
+            }
         } else {
             \call_user_func($write);
         }
@@ -316,6 +330,10 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         if (!$finished) {
             $timedOut = true;
             $context->error('Execution timed out.');
+            // A source blocked waiting for its next chunk would otherwise keep the writer running
+            if (isset($writer)) {
+                Swoole\Coroutine::cancel($writer);
+            }
         }
 
         $logger->end();

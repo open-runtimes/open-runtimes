@@ -252,7 +252,7 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
         return Response(
             status: .custom(code: UInt(output.statusCode), reasonPhrase: ""),
             headers: outputHeaders,
-            body: .init(stream: { [first] writer in
+            body: .init(stream: { [first, safeTimeout] writer in
                 let streamWriter = StreamWriter(writer: writer)
                 let write: @Sendable (Data) async -> Bool = { data in
                     // NIO encodes an empty chunk as the terminating chunk
@@ -271,32 +271,51 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
 
                 Task {
                     do {
-                        let timedOut = try await withThrowingTaskGroup(of: Bool.self) { group in
-                            group.addTask {
-                                var chunk = first
-                                while let data = chunk {
-                                    try Task.checkCancellation()
-                                    guard await write(data) else {
-                                        break
-                                    }
-                                    // swiftformat:disable:next hoistAwait, hoistTry
-                                    chunk = try await annotateError(try await stream())
+                        // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+                        var timedOut = false
+                        var chunk = first
+                        var silence = DispatchTime.now().uptimeNanoseconds + UInt64(max(safeTimeout, 0)) * 1_000_000_000
+                        while let data = chunk {
+                            // Sending nothing must not reset the timeout
+                            if !data.isEmpty {
+                                guard await write(data) else {
+                                    break
                                 }
-                                return false
+                                // A write that outlasted the silence must not earn a fresh one
+                                if safeTimeout > 0, DispatchTime.now().uptimeNanoseconds >= silence {
+                                    timedOut = true
+                                    break
+                                }
+                                silence = DispatchTime.now().uptimeNanoseconds + UInt64(max(safeTimeout, 0)) * 1_000_000_000
                             }
-                            if let deadline {
+                            guard safeTimeout > 0 else {
+                                // swiftformat:disable:next hoistAwait, hoistTry
+                                chunk = try await annotateError(try await stream())
+                                continue
+                            }
+                            let now = DispatchTime.now().uptimeNanoseconds
+                            let wait = silence > now ? silence - now : 0
+                            let next = try await withThrowingTaskGroup(of: Data??.self) { group in
                                 group.addTask {
-                                    let interval = max(0, deadline.timeIntervalSinceNow)
-                                    try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
-                                    return true
+                                    // swiftformat:disable:next hoistAwait, hoistTry
+                                    .some(try await annotateError(try await stream()))
                                 }
+                                group.addTask {
+                                    try await Task.sleep(nanoseconds: wait)
+                                    return .none
+                                }
+
+                                let next = try await group.next()!
+
+                                group.cancelAll()
+
+                                return next
                             }
-
-                            let timedOut = try await group.next()!
-
-                            group.cancelAll()
-
-                            return timedOut
+                            guard let next else {
+                                timedOut = true
+                                break
+                            }
+                            chunk = next
                         }
                         if timedOut {
                             context.error("Execution timed out.")

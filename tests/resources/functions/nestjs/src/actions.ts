@@ -156,6 +156,16 @@ When you can have two!
 			})(),
 		);
 	},
+	streamActive: (req, res) =>
+		stream(
+			res,
+			(async function* () {
+				for (let i = 0; i < 8; i++) {
+					yield "tick\n";
+					await wait(500);
+				}
+			})(),
+		),
 	streamEmpty: (req, res) => stream(res, []),
 	streamSingle: (req, res) => stream(res, ["only\n"]),
 	streamLong: (req, res) =>

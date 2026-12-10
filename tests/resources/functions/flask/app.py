@@ -78,6 +78,12 @@ def stream_timeout():
     yield "second\n"
 
 
+def stream_active():
+    for _ in range(8):
+        yield "tick\n"
+        time.sleep(0.5)
+
+
 def stream_json():
     for n in range(1, 4):
         if n > 1:
@@ -212,6 +218,7 @@ When you can have two!
     "streamResponse": lambda: stream(stream_response, 201, {"x-stream": "yes"}),
     "streamException": lambda: stream(stream_exception),
     "streamTimeout": lambda: (time.sleep(1), stream(stream_timeout))[1],
+    "streamActive": lambda: stream(stream_active),
     "streamEmpty": lambda: stream(lambda: iter([])),
     "streamSingle": lambda: stream(lambda: iter(["only\n"])),
     "streamLong": lambda: stream(lambda: (f"chunk-{i}\n" for i in range(10000))),

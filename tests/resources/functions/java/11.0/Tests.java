@@ -223,6 +223,29 @@ public class Tests {
                         return "second\n";
                       }
                     });
+      case "streamActive":
+        return context
+            .getRes()
+            .sendStream(
+                () ->
+                    new Iterator<String>() {
+                      private int index = 0;
+
+                      public boolean hasNext() {
+                        return index < 8;
+                      }
+
+                      public String next() {
+                        if (index++ > 0) {
+                          try {
+                            Thread.sleep(500);
+                          } catch (InterruptedException e) {
+                            throw new RuntimeException(e);
+                          }
+                        }
+                        return "tick\n";
+                      }
+                    });
       case "streamEmpty":
         return context.getRes().sendStream(Collections.<String>emptyList(), 200);
       case "streamSingle":

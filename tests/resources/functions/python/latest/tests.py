@@ -174,6 +174,14 @@ When you can have two!
 
         await asyncio.sleep(1)
         return context.res.sendStream(chunks())
+    elif action == "streamActive":
+
+        def chunks():
+            for _ in range(8):
+                yield "tick\n"
+                time.sleep(0.5)
+
+        return context.res.sendStream(chunks())
     elif action == "streamEmpty":
 
         def chunks():

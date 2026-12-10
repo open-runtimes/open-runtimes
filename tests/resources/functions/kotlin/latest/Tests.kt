@@ -246,6 +246,16 @@ When you can have two!
                     },
                 )
             }
+            "streamActive" -> {
+                return context.res.sendStream(
+                    flow {
+                        repeat(8) {
+                            emit("tick\n")
+                            delay(500)
+                        }
+                    },
+                )
+            }
             "streamEmpty" -> {
                 return context.res.sendStream(emptyFlow(), 200)
             }

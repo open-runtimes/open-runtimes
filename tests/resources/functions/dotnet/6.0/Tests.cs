@@ -223,6 +223,16 @@ When you can have two!
                 }
                 await Task.Delay(1000);
                 return context.Res.SendStream(SlowChunks());
+            case "streamActive":
+                async IAsyncEnumerable<object> ActiveChunks()
+                {
+                    for (var i = 0; i < 8; i++)
+                    {
+                        yield return "tick\n";
+                        await Task.Delay(500);
+                    }
+                }
+                return context.Res.SendStream(ActiveChunks());
             case "streamEmpty":
                 async IAsyncEnumerable<object> EmptyChunks()
                 {

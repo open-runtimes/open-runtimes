@@ -206,6 +206,16 @@ namespace runtime {
                             return std::nullopt;
                     }
                 });
+            } else if (action == "streamActive") {
+                return context.res.sendStream([index = 0]() mutable -> std::optional<std::string> {
+                    if (index > 0) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                    }
+                    if (index++ >= 8) {
+                        return std::nullopt;
+                    }
+                    return "tick\n";
+                });
             } else if (action == "streamEmpty") {
                 return context.res.sendStream([]() -> std::optional<std::string> {
                     return std::nullopt;

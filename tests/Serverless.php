@@ -547,9 +547,20 @@ class Serverless extends Base
         $response = Client::execute(headers: ['x-action' => 'streamTimeout', 'x-open-runtimes-timeout' => '2'], timeout: 10, bodyCallback: fn () => null);
 
         self::assertEquals(200, $response['code']);
+        // The fixture starts its stream after 1 second, so its 2 second silence ends at 3 seconds
         self::assertEquals("first\n", $response['body']);
-        self::assertLessThan(2.5, \microtime(true) - $start);
+        self::assertGreaterThan(2.5, \microtime(true) - $start);
+        self::assertLessThan(4, \microtime(true) - $start);
         self::assertEquals(1, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
+    }
+
+    public function testStreamActive(): void
+    {
+        $response = Client::execute(headers: ['x-action' => 'streamActive', 'x-open-runtimes-timeout' => '2'], timeout: 10, bodyCallback: fn () => null);
+
+        self::assertEquals(200, $response['code']);
+        self::assertEquals(\str_repeat("tick\n", 8), $response['body']);
+        self::assertEquals(0, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
     }
 
     public function testStreamEmpty(): void

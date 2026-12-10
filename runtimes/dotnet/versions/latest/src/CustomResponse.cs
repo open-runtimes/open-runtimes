@@ -10,6 +10,7 @@ namespace DotNetRuntime
         private readonly IAsyncEnumerable<object>? _stream;
         private readonly RuntimeContext? _context;
         private readonly DateTime? _deadline;
+        private readonly int _timeout;
 
         public CustomResponse(
             byte[] body,
@@ -27,13 +28,15 @@ namespace DotNetRuntime
             int statusCode,
             Dictionary<string, string> headers,
             RuntimeContext context,
-            DateTime? deadline
+            DateTime? deadline,
+            int timeout
         )
             : this(new byte[0], statusCode, headers)
         {
             _stream = stream;
             _context = context;
             _deadline = deadline;
+            _timeout = timeout;
         }
 
         public async Task ExecuteAsync(HttpContext httpContext)
@@ -95,6 +98,12 @@ namespace DotNetRuntime
                         ? binary
                         : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
                     await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
+                    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
+                    // Sending nothing must not reset it either
+                    if (_deadline != null && bytes.Length > 0)
+                    {
+                        stop.CancelAfter(_timeout * 1000);
+                    }
                     next = chunks.MoveNextAsync().AsTask();
                 }
             }
