@@ -55,7 +55,7 @@ class Serverless extends Base
 
     public function testEmptyResponse(): void
     {
-        $since = \DateTime::createFromFormat('U.u', \sprintf('%.6F', \microtime(true)))->format('Y-m-d\TH:i:s.u\Z');
+        $since = \sprintf('%.6F', \microtime(true));
 
         $response = Client::execute(headers: ['x-action' => 'emptyResponse']);
         self::assertEquals(204, $response['code']);
