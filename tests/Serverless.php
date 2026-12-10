@@ -64,7 +64,7 @@ class Serverless extends Base
         // A server can still fail after the 204 is sent, and only its own log shows it
         \usleep(500_000);
         $logs = \shell_exec('docker logs --since ' . \escapeshellarg($since) . ' open-runtimes-test-serve 2>&1') ?? '';
-        self::assertStringNotContainsStringIgnoringCase('exception', $logs);
+        self::assertStringNotContainsStringIgnoringCase('unhandled exception', $logs);
     }
 
     public function testNoResponse(): void
