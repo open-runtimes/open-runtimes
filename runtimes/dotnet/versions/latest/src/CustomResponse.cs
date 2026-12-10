@@ -62,6 +62,12 @@ namespace DotNetRuntime
 
             if (_stream == null)
             {
+                // Kestrel throws on any body write for these, even an empty one
+                if (_statusCode == 204 || _statusCode == 304)
+                {
+                    return;
+                }
+
                 httpContext.Response.ContentLength = _body.Length;
                 await httpContext.Response.Body.WriteAsync(_body, 0, _body.Length);
                 return;
