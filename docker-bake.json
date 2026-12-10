@@ -2246,7 +2246,7 @@
         "version": "./runtimes/dotnet/versions/10"
       },
       "args": {
-        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:10.0.404-alpine3.24"
+        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:10.0.405-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
