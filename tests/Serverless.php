@@ -55,9 +55,16 @@ class Serverless extends Base
 
     public function testEmptyResponse(): void
     {
+        $since = \sprintf('%.6F', \microtime(true));
+
         $response = Client::execute(headers: ['x-action' => 'emptyResponse']);
         self::assertEquals(204, $response['code']);
         self::assertEmpty($response['body']);
+
+        // A server can still fail after the 204 is sent, and only its own log shows it
+        \usleep(500_000);
+        $logs = \shell_exec('docker logs --since ' . \escapeshellarg($since) . ' open-runtimes-test-serve 2>&1') ?? '';
+        self::assertStringNotContainsStringIgnoringCase('unhandled exception', $logs);
     }
 
     public function testNoResponse(): void
