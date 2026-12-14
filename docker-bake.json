@@ -144,6 +144,7 @@
       "targets": [
         "java-22",
         "java-25",
+        "java-27",
         "java-21_0",
         "java-18_0",
         "java-17_0",
@@ -2042,6 +2043,30 @@
       "tags": [
         "${REGISTRY}/java:v5-25${TAG_SUFFIX}",
         "${REGISTRY}/java:v5-25${TAG_SUFFIX}${SHA_SUFFIX}"
+      ]
+    },
+    "java-27": {
+      "inherits": [
+        "_base",
+        "_java"
+      ],
+      "contexts": {
+        "helpers": "./helpers",
+        "shared": "./docker/empty",
+        "latest": "./runtimes/java/versions/latest",
+        "version": "./runtimes/java/versions/27"
+      },
+      "args": {
+        "BASE_IMAGE": "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24",
+        "SYSTEM_PACKAGES": "curl"
+      },
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "tags": [
+        "${REGISTRY}/java:v5-27${TAG_SUFFIX}",
+        "${REGISTRY}/java:v5-27${TAG_SUFFIX}${SHA_SUFFIX}"
       ]
     },
     "java-21_0": {

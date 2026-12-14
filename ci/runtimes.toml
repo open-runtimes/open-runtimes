@@ -131,9 +131,9 @@ test = "Serverless/Kotlin.php"
 [java]
 entry = "Tests.java"
 entry_no_export = "NoExport.java"
-versions = ["25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
+versions = ["27", "25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
-formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.34.1/google-java-format-1.34.1-all-deps.jar && chmod a+x google-java-format-1.34.1-all-deps.jar && mv google-java-format-1.34.1-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
+formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.37.0/google-java-format-1.37.0-all-deps.jar && chmod a+x google-java-format-1.37.0-all-deps.jar && mv google-java-format-1.37.0-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
 tools = "bash gradlew --version"
 test = "Serverless/Java.php"
 
@@ -478,6 +478,7 @@ audit = false
 "1.6" = { base = "eclipse-temurin:18.0.2.1_1-jdk-alpine", platforms = ["linux/amd64"] }
 
 [java.build.versions]
+"27" = { base = "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24", args = { SYSTEM_PACKAGES = "curl" } }
 "25" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" } }
 # Temurin publishes multi-arch Alpine images only for JDK 21+. The Alpine
 # variants of JDK 8/11/17 are amd64-only and JDK 18/22 have no Alpine 3.23
