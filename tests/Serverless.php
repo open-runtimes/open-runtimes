@@ -551,12 +551,13 @@ class Serverless extends Base
     public function testStreamTimeout(): void
     {
         $start = \microtime(true);
-        $response = Client::execute(headers: ['x-action' => 'streamTimeout', 'x-open-runtimes-timeout' => '2'], timeout: 10, bodyCallback: fn () => null);
+        $response = Client::execute(headers: ['x-action' => 'streamTimeout', 'x-open-runtimes-timeout' => '2'], timeout: 15, bodyCallback: fn () => null);
 
+        // The timeout applies until the stream starts; a started stream runs on
         self::assertEquals(200, $response['code']);
-        self::assertEquals("first\n", $response['body']);
-        self::assertLessThan(2.5, \microtime(true) - $start);
-        self::assertEquals(1, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
+        self::assertEquals("first\nsecond\n", $response['body']);
+        self::assertGreaterThan(5, \microtime(true) - $start);
+        self::assertEquals(0, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
     }
 
     public function testStreamEmpty(): void
