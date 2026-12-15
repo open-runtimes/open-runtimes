@@ -21,11 +21,6 @@ class Rust extends Serverless
         self::assertTrue(true); // Disable test till implemented
     }
 
-    public function testStreamActive(): void
-    {
-        self::assertTrue(true); // Disable test till implemented
-    }
-
     public function testStreamEmpty(): void
     {
         self::assertTrue(true); // Disable test till implemented

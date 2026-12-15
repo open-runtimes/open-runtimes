@@ -315,17 +315,6 @@ When you can have two!
         await Future.delayed(Duration(seconds: 1));
         return context.res.sendStream(chunks());
       }
-    case 'streamActive':
-      {
-        Stream<String> chunks() async* {
-          for (int i = 0; i < 8; i++) {
-            yield 'tick\n';
-            await Future.delayed(Duration(milliseconds: 500));
-          }
-        }
-
-        return context.res.sendStream(chunks());
-      }
     case 'streamEmpty':
       {
         Stream<String> chunks() async* {}

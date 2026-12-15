@@ -243,35 +243,14 @@ async def action(logger, request: web_request.Request):
         logger.override_native_logs()
         try:
             if safeTimeout is not None:
-                # The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-                written = [deadline - safeTimeout]
-                task = asyncio.ensure_future(
-                    write(request, resp, output["stream"], written)
-                )
                 try:
-                    while not task.done():
-                        await asyncio.wait(
-                            [task],
-                            timeout=max(written[0] + safeTimeout - time.monotonic(), 0),
-                        )
-                        if (
-                            not task.done()
-                            and time.monotonic() >= written[0] + safeTimeout
-                        ):
-                            task.cancel()
-                            try:
-                                await task
-                            except asyncio.CancelledError:
-                                pass
-                            raise asyncio.TimeoutError
-                    task.result()
+                    await asyncio.wait_for(
+                        write(request, resp, output["stream"]),
+                        timeout=deadline - time.monotonic(),
+                    )
                 except asyncio.TimeoutError:
                     context.error("Execution timed out.")
                     failed = True
-                finally:
-                    # A cancelled request must not leave the stream writing
-                    if not task.done():
-                        task.cancel()
             else:
                 await write(request, resp, output["stream"])
         except Exception as e:
@@ -304,7 +283,7 @@ async def action(logger, request: web_request.Request):
     return resp
 
 
-async def write(request, resp, source, written=None):
+async def write(request, resp, source):
     if not hasattr(source, "__aiter__"):
         source = pull(source)
 
@@ -316,9 +295,6 @@ async def write(request, resp, source, written=None):
                 await resp.write(
                     chunk.encode("utf-8") if isinstance(chunk, str) else chunk
                 )
-                # Sending nothing must not reset the timeout
-                if written is not None and len(chunk) > 0:
-                    written[0] = time.monotonic()
             except ConnectionError:
                 return
         try:

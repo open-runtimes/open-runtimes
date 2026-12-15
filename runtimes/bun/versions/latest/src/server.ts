@@ -352,7 +352,6 @@ const action = async (logger: Logger, request: any) => {
 
     const iterator = output.stream;
     let timer: Timer | undefined;
-    let timeOut: (() => Promise<void>) | undefined;
     let finished = false;
 
     logger.overrideNativeLogs();
@@ -366,15 +365,13 @@ const action = async (logger: Logger, request: any) => {
 
     const body = new ReadableStream({
       start(controller) {
-        // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
         if (deadline !== null) {
-          timeOut = async () => {
+          timer = setTimeout(async () => {
             context.error("Execution timed out.");
             iterator.return?.()?.catch(() => {});
             await finish();
             controller.error();
-          };
-          timer = setTimeout(timeOut, safeTimeout! * 1000);
+          }, deadline - Date.now());
         }
       },
       async pull(controller) {
@@ -395,11 +392,6 @@ const action = async (logger: Logger, request: any) => {
                 ? new TextEncoder().encode(result.value)
                 : result.value,
             );
-            // Sending nothing must not reset the timeout
-            if (timeOut !== undefined && result.value.length > 0) {
-              clearTimeout(timer);
-              timer = setTimeout(timeOut, safeTimeout! * 1000);
-            }
           }
         } catch (e: any) {
           if (finished) {

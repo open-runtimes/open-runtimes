@@ -139,14 +139,6 @@ When you can have two!
     end
     sleep 1
     return context.res.send_stream(chunks)
-  when 'streamActive'
-    chunks = Enumerator.new do |out|
-      8.times do
-        out << "tick\n"
-        sleep 0.5
-      end
-    end
-    return context.res.send_stream(chunks)
   when 'streamEmpty'
     chunks = Enumerator.new { |out| }
     return context.res.send_stream(chunks, 200)

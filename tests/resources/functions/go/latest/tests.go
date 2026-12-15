@@ -174,15 +174,6 @@ When you can have two!
 			time.Sleep(5 * time.Second)
 			yield([]byte("second\n"), nil)
 		})
-	case "streamActive":
-		return Context.Res.SendStream(func(yield func([]byte, error) bool) {
-			for i := 0; i < 8; i++ {
-				if !yield([]byte("tick\n"), nil) {
-					return
-				}
-				time.Sleep(500 * time.Millisecond)
-			}
-		})
 	case "streamEmpty":
 		return Context.Res.SendStream(func(yield func([]byte, error) bool) {}, Context.Res.WithStatusCode(200))
 	case "streamSingle":
@@ -239,6 +230,7 @@ When you can have two!
 		})
 	case "logs":
 		fmt.Println("Native log")
+		fmt.Fprintln(os.Stderr, "Native error")
 		Context.Log(errors.New("Debug log"))
 		Context.Error("Error log")
 

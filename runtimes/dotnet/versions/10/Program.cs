@@ -302,8 +302,7 @@ namespace DotNetRuntime
                     output.StatusCode,
                     outputHeaders,
                     context,
-                    deadline,
-                    safeTimout
+                    deadline
                 );
             }
 

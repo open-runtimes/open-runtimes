@@ -10,7 +10,6 @@ namespace DotNetRuntime
         private readonly IAsyncEnumerable<object>? _stream;
         private readonly RuntimeContext? _context;
         private readonly DateTime? _deadline;
-        private readonly int _timeout;
 
         public CustomResponse(
             byte[] body,
@@ -28,15 +27,13 @@ namespace DotNetRuntime
             int statusCode,
             Dictionary<string, string> headers,
             RuntimeContext context,
-            DateTime? deadline,
-            int timeout
+            DateTime? deadline
         )
             : this(new byte[0], statusCode, headers)
         {
             _stream = stream;
             _context = context;
             _deadline = deadline;
-            _timeout = timeout;
         }
 
         public async Task ExecuteAsync(HttpContext httpContext)
@@ -63,8 +60,16 @@ namespace DotNetRuntime
             httpContext.Response.StatusCode = _statusCode;
             httpContext.Response.ContentType = contentTypeValue;
 
+            // Kestrel throws on any body write for these, even an empty one
+            var bodyless = _statusCode == 204 || _statusCode == 304;
+
             if (_stream == null)
             {
+                if (bodyless)
+                {
+                    return;
+                }
+
                 httpContext.Response.ContentLength = _body.Length;
                 await httpContext.Response.Body.WriteAsync(_body, 0, _body.Length);
                 return;
@@ -94,15 +99,13 @@ namespace DotNetRuntime
 
                 while (await next.WaitAsync(stop.Token))
                 {
-                    var bytes = chunks.Current is byte[] binary
-                        ? binary
-                        : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
-                    await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
-                    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-                    // Sending nothing must not reset it either
-                    if (_deadline != null && bytes.Length > 0)
+                    // The stream still runs to the end so its code and logs finish
+                    if (!bodyless)
                     {
-                        stop.CancelAfter(_timeout * 1000);
+                        var bytes = chunks.Current is byte[] binary
+                            ? binary
+                            : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
+                        await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
                     }
                     next = chunks.MoveNextAsync().AsTask();
                 }

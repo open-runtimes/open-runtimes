@@ -346,13 +346,13 @@ Future<shelf.Response> action(
   if (output['stream'] != null) {
     responseHeaders.remove('content-length');
 
-    Duration? idle = safeTimeout == null
+    Duration? remaining = safeTimeout == null
         ? null
-        : Duration(seconds: safeTimeout);
+        : Duration(seconds: safeTimeout) - execution.elapsed;
 
     return shelf.Response(
       output['statusCode'],
-      body: _streamBody(subscription!, first, context, idle, done),
+      body: _streamBody(subscription!, first, context, remaining, done),
       headers: responseHeaders,
       context: {'shelf.io.buffer_output': false},
     );
@@ -407,28 +407,16 @@ Stream<List<int>> _streamBody(
       return;
     }
 
-    // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
-    void arm() {
-      if (timeout != null) {
-        timer?.cancel();
-        timer = Timer(timeout, () => finish('Execution timed out.'));
-      }
-    }
-
     controller.add(first);
     subscription
-      ..onData((chunk) {
-        controller.add(chunk);
-        // Sending nothing must not reset the timeout
-        if (chunk.isNotEmpty) {
-          arm();
-        }
-      })
+      ..onData(controller.add)
       ..onError(finish)
       ..onDone(finish)
       ..resume();
 
-    arm();
+    if (timeout != null) {
+      timer = Timer(timeout, () => finish('Execution timed out.'));
+    }
   };
   controller.onPause = () => subscription.pause();
   controller.onResume = () => subscription.resume();

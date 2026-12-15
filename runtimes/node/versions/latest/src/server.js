@@ -497,22 +497,12 @@ const action = async (logger, req, res) => {
     logger.overrideNativeLogs();
     try {
       await new Promise((resolve, reject) => {
-        // The timeout bounds the first chunk, then each silence of the stream: one that keeps sending runs on
         if (deadline !== null) {
-          const timeOut = () => {
+          timer = setTimeout(() => {
             failed = true;
             context.error("Execution timed out.");
             resolve();
-          };
-          timer = setTimeout(timeOut, safeTimeout * 1000);
-          source.on("data", (chunk) => {
-            // Sending nothing must not reset the timeout
-            if (chunk.length === 0) {
-              return;
-            }
-            clearTimeout(timer);
-            timer = setTimeout(timeOut, safeTimeout * 1000);
-          });
+          }, deadline - Date.now());
         }
         res.on("close", resolve);
         if (res.destroyed) {

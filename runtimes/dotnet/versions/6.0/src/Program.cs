@@ -334,8 +334,7 @@ static async Task<IResult> Action(HttpRequest request, RuntimeLogger logger)
             output.StatusCode,
             outputHeaders,
             context,
-            deadline,
-            safeTimout
+            deadline
         );
     }
 
