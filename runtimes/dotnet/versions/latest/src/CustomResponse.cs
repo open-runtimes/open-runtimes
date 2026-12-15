@@ -95,6 +95,8 @@ namespace DotNetRuntime
             {
                 // Pull the first chunk before headers so an early failure still gets a 500
                 await next.WaitAsync(stop.Token);
+                // The timeout applies until the stream starts; a started stream runs on
+                stop.CancelAfter(Timeout.Infinite);
                 await httpContext.Response.Body.FlushAsync();
 
                 while (await next.WaitAsync(stop.Token))
