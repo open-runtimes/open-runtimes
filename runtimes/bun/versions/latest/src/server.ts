@@ -208,7 +208,6 @@ const action = async (logger: Logger, request: any) => {
 
   let output: any = null;
   let userFunction: any = null;
-  let deadline: number | null = null;
   let first: any = null;
 
   const entrypoint = config.entrypoint;
@@ -267,7 +266,6 @@ const action = async (logger: Logger, request: any) => {
       if (safeTimeout !== null) {
         const safeTimeoutConst: number = safeTimeout;
         let executed = true;
-        deadline = Date.now() + safeTimeoutConst * 1000;
 
         // Until it fires, a pending timer holds this execution in memory, so
         // clear it as soon as the race is settled.
@@ -351,29 +349,18 @@ const action = async (logger: Logger, request: any) => {
     responseHeaders.delete("content-length");
 
     const iterator = output.stream;
-    let timer: Timer | undefined;
     let finished = false;
 
     logger.overrideNativeLogs();
 
     const finish = async () => {
       finished = true;
-      clearTimeout(timer);
       logger.revertNativeLogs();
       await logger.end();
     };
 
+    // The timeout applies until the stream starts; a started stream runs on.
     const body = new ReadableStream({
-      start(controller) {
-        if (deadline !== null) {
-          timer = setTimeout(async () => {
-            context.error("Execution timed out.");
-            iterator.return?.()?.catch(() => {});
-            await finish();
-            controller.error();
-          }, deadline - Date.now());
-        }
-      },
       async pull(controller) {
         try {
           const result = first ?? (await iterator.next());
