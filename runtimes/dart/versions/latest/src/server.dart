@@ -282,6 +282,7 @@ Future<shelf.Response> action(
             );
 
         Future<List<int>?> pull = pulled.future;
+        // The timeout applies until the stream starts; a started stream runs on.
         if (safeTimeout != null) {
           pull = pull.timeout(
             Duration(seconds: safeTimeout) - execution.elapsed,
@@ -346,13 +347,9 @@ Future<shelf.Response> action(
   if (output['stream'] != null) {
     responseHeaders.remove('content-length');
 
-    Duration? remaining = safeTimeout == null
-        ? null
-        : Duration(seconds: safeTimeout) - execution.elapsed;
-
     return shelf.Response(
       output['statusCode'],
-      body: _streamBody(subscription!, first, context, remaining, done),
+      body: _streamBody(subscription!, first, context, done),
       headers: responseHeaders,
       context: {'shelf.io.buffer_output': false},
     );
@@ -372,11 +369,9 @@ Stream<List<int>> _streamBody(
   StreamSubscription<List<int>> subscription,
   List<int>? first,
   RuntimeContext context,
-  Duration? timeout,
   Future<void> done,
 ) {
   final controller = StreamController<List<int>>();
-  Timer? timer;
   bool finished = false;
 
   Future<void> finish([Object? error, StackTrace? stackTrace]) async {
@@ -384,7 +379,6 @@ Stream<List<int>> _streamBody(
       return;
     }
     finished = true;
-    timer?.cancel();
     subscription.cancel();
 
     if (error != null) {
@@ -413,10 +407,6 @@ Stream<List<int>> _streamBody(
       ..onError(finish)
       ..onDone(finish)
       ..resume();
-
-    if (timeout != null) {
-      timer = Timer(timeout, () => finish('Execution timed out.'));
-    }
   };
   controller.onPause = () => subscription.pause();
   controller.onResume = () => subscription.resume();
