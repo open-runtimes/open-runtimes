@@ -348,7 +348,6 @@ const action = async (logger, req, res) => {
 
   let output = null;
   let userFunction = null;
-  let deadline = null;
   let first = null;
 
   const entrypoint = config.entrypoint;
@@ -423,7 +422,6 @@ const action = async (logger, req, res) => {
     try {
       if (safeTimeout !== null) {
         let executed = true;
-        deadline = Date.now() + safeTimeout * 1000;
 
         // Until it fires, a pending timer holds this execution in memory, so
         // clear it as soon as the race is settled.
@@ -493,17 +491,10 @@ const action = async (logger, req, res) => {
     res.flushHeaders();
 
     let failed = false;
-    let timer = null;
     logger.overrideNativeLogs();
     try {
+      // The timeout applies until the stream starts; a started stream runs on
       await new Promise((resolve, reject) => {
-        if (deadline !== null) {
-          timer = setTimeout(() => {
-            failed = true;
-            context.error("Execution timed out.");
-            resolve();
-          }, deadline - Date.now());
-        }
         res.on("close", resolve);
         if (res.destroyed) {
           resolve();
@@ -519,7 +510,6 @@ const action = async (logger, req, res) => {
       failed = true;
       context.error(e.stack || e);
     } finally {
-      clearTimeout(timer);
       source.destroy();
       logger.revertNativeLogs();
     }

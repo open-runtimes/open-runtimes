@@ -320,6 +320,7 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 			controller.Flush()
 		}
 
+		// The timeout applies until the stream starts; a started stream runs on
 	write:
 		for {
 			select {
@@ -333,9 +334,6 @@ func action(w http.ResponseWriter, r *http.Request, logger openruntimes.Logger) 
 				if controller.Flush() != nil {
 					break write
 				}
-			case <-deadline:
-				failure = errors.New("Execution timed out.")
-				break write
 			case <-r.Context().Done():
 				break write
 			}
