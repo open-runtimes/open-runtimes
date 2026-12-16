@@ -793,6 +793,40 @@ class Serverless extends Base
         self::assertStringContainsString($msg, $response);
     }
 
+    /**
+     * The start message feeds the `startup` timing, so it must come once the
+     * server accepts connections. Probes port 3000 the moment it is printed.
+     */
+    protected function assertStartMessageAfterListen(): void
+    {
+        $image = \trim(\shell_exec("docker inspect --format='{{.Image}}' open-runtimes-test-serve") ?? '');
+        self::assertNotEmpty($image);
+        $container = 'open-runtimes-test-start-message';
+        $probe = 'bash helpers/server.sh 2>&1 | while IFS= read -r line; do echo "$line"; case "$line" in *"HTTP server successfully started"*) if (exec 3<>/dev/tcp/127.0.0.1/3000) 2>/dev/null; then echo START_PORT_OPEN; else echo START_PORT_CLOSED; fi ;; esac; done';
+        try {
+            \exec('docker create --name ' . \escapeshellarg($container)
+                . ' --entrypoint bash -e OPEN_RUNTIMES_CODE_PATH=/mnt/function -e OPEN_RUNTIMES_SECRET=test-secret-key '
+                . \escapeshellarg($image) . ' -c '
+                . \escapeshellarg('mkdir -p /mnt/telemetry && exec bash helpers/start.sh ' . \escapeshellarg($probe)) . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, \implode("\n", $output));
+            \exec('docker cp open-runtimes-test-serve:/usr/local/server/src/function - | docker cp - ' . \escapeshellarg($container . ':/mnt')
+                . ' && docker start ' . \escapeshellarg($container) . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, \implode("\n", $output));
+
+            $logs = '';
+            for ($attempt = 0; $attempt < 60; $attempt++) {
+                $logs = \shell_exec('docker logs ' . \escapeshellarg($container) . ' 2>&1') ?? '';
+                if (\str_contains($logs, 'START_PORT_')) {
+                    break;
+                }
+                \sleep(1);
+            }
+            self::assertStringContainsString('START_PORT_OPEN', $logs, $logs);
+        } finally {
+            \shell_exec('docker rm -f ' . \escapeshellarg($container) . ' 2>&1');
+        }
+    }
+
     function testSystemCommands(): void
     {
         $response = Client::execute(headers: ['x-action' => 'plaintextResponse']);
