@@ -4,8 +4,10 @@
 # when JAVA_TOOL_OPTIONS sets the JIT, because the command line would override it.
 # C1 has no SHA intrinsics, so hashing-heavy functions may want to opt out.
 jit="-XX:TieredStopAtLevel=1"
-case "$JAVA_TOOL_OPTIONS" in
-*Tiered*) jit="" ;;
-esac
+for option in $JAVA_TOOL_OPTIONS; do
+	case "$option" in
+	-XX:*Tiered*) jit="" ;;
+	esac
+done
 
 exec java $jit -jar src/function/java-runtime-1.0.0.jar
