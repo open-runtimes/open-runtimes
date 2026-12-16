@@ -30,9 +30,5 @@ RUN tar -xzf /tmp/maven.tar.gz -C /opt && \
     rm /tmp/maven.tar.gz
 
 ENV OPEN_RUNTIMES_ENTRYPOINT=Index.java
-# Stop JIT at C1: on a small CPU share, C2 compilation slows the cold start.
-# Same default as AWS Lambda's Java 17+ runtimes. C1 has no SHA intrinsics, so
-# hashing-heavy functions can opt out with JAVA_TOOL_OPTIONS=-XX:-TieredCompilation.
-ENV OPEN_RUNTIMES_SERVER_COMMAND="java -XX:TieredStopAtLevel=1 -jar src/function/java-runtime-1.0.0.jar"
 
 INCLUDE ./docker/base-after
