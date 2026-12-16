@@ -12,6 +12,11 @@ class Kotlin extends Serverless
         $this->assertStartMessageAfterListen();
     }
 
+    public function testJitDefault(): void
+    {
+        $this->assertJitDefault();
+    }
+
     public function testSetCookie(): void
     {
         self::assertTrue(true); // Disable test till implemented

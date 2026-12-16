@@ -827,6 +827,48 @@ class Serverless extends Base
         }
     }
 
+    /**
+     * The JIT default comes from hooks/server.sh, which skips it when
+     * JAVA_TOOL_OPTIONS sets a Tiered option.
+     */
+    protected function assertJitDefault(): void
+    {
+        $command = fn (string $container): string => (string) \shell_exec('docker exec ' . \escapeshellarg($container)
+            . ' sh -c ' . \escapeshellarg('for p in /proc/[0-9]*; do tr "\\0" " " < "$p/cmdline"; echo; done 2>/dev/null | grep -- "^java .*-jar src/function"'));
+
+        self::assertStringContainsString('-XX:TieredStopAtLevel=1 -jar', $command('open-runtimes-test-serve'));
+
+        $image = \trim(\shell_exec("docker inspect --format='{{.Image}}' open-runtimes-test-serve") ?? '');
+        self::assertNotEmpty($image);
+        $container = 'open-runtimes-test-jit';
+        foreach (['-XX:TieredStopAtLevel=4' => false, '-Dapp.mode=Tiered' => true] as $options => $default) {
+            try {
+                \exec('docker create --name ' . \escapeshellarg($container)
+                    . ' --entrypoint bash -e OPEN_RUNTIMES_CODE_PATH=/mnt/function -e OPEN_RUNTIMES_SECRET=test-secret-key -e ' . \escapeshellarg('JAVA_TOOL_OPTIONS=' . $options) . ' '
+                    . \escapeshellarg($image) . ' -c '
+                    . \escapeshellarg('mkdir -p /mnt/telemetry && exec bash helpers/start.sh "bash helpers/server.sh"') . ' 2>&1', $output, $code);
+                self::assertSame(0, $code, \implode("\n", $output));
+                \exec('docker cp open-runtimes-test-serve:/usr/local/server/src/function - | docker cp - ' . \escapeshellarg($container . ':/mnt')
+                    . ' && docker start ' . \escapeshellarg($container) . ' 2>&1', $output, $code);
+                self::assertSame(0, $code, \implode("\n", $output));
+
+                $running = '';
+                for ($attempt = 0; $attempt < 60 && $running === ''; $attempt++) {
+                    \sleep(1);
+                    $running = \trim($command($container));
+                }
+                self::assertNotSame('', $running, 'Server did not start with ' . $options);
+                if ($default) {
+                    self::assertStringContainsString('-XX:TieredStopAtLevel=1', $running, $options);
+                } else {
+                    self::assertStringNotContainsString('-XX:TieredStopAtLevel=1', $running, $options);
+                }
+            } finally {
+                \shell_exec('docker rm -f ' . \escapeshellarg($container) . ' 2>&1');
+            }
+        }
+    }
+
     function testSystemCommands(): void
     {
         $response = Client::execute(headers: ['x-action' => 'plaintextResponse']);
