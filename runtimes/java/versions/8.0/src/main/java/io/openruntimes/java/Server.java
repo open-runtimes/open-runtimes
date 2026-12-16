@@ -31,21 +31,19 @@ public class Server {
   private static final ExecutorService executor = Executors.newCachedThreadPool();
 
   public static void main(String[] args) {
-    System.out.println("HTTP server successfully started!");
-
     Javalin app =
         Javalin.create(
                 config -> {
                   config.maxRequestSize = 20L * 1024 * 1024;
                 })
-            .start(3000)
             .get("/*", Server::execute)
             .post("/*", Server::execute)
             .put("/*", Server::execute)
             .delete("/*", Server::execute)
             .patch("/*", Server::execute)
             .options("/*", Server::execute)
-            .head("/*", Server::execute);
+            .head("/*", Server::execute)
+            .start(3000);
     app.jettyServer().server().setStopTimeout(30_000);
     Runtime.getRuntime()
         .addShutdownHook(
@@ -54,6 +52,8 @@ public class Server {
                   app.stop();
                   executor.shutdown();
                 }));
+
+    System.out.println("HTTP server successfully started!");
   }
 
   public static Context execute(Context ctx) {

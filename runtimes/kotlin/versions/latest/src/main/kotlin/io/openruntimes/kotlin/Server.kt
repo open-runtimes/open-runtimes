@@ -32,22 +32,22 @@ val gson: Gson = GsonBuilder().serializeNulls().create()
 val gsonInternal: Gson = GsonBuilder().serializeNulls().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create()
 
 suspend fun main() {
-    println("HTTP server successfully started!")
-
     val app =
         Javalin
             .create { config ->
                 config.maxRequestSize = 20L * 1024 * 1024
-            }.start(3000)
-            .get("/*") { runBlocking { execute(it) } }
+            }.get("/*") { runBlocking { execute(it) } }
             .post("/*") { runBlocking { execute(it) } }
             .put("/*") { runBlocking { execute(it) } }
             .delete("/*") { runBlocking { execute(it) } }
             .patch("/*") { runBlocking { execute(it) } }
             .options("/*") { runBlocking { execute(it) } }
             .head("/*") { runBlocking { execute(it) } }
+            .start(3000)
     app.jettyServer()!!.server().stopTimeout = 30_000
     Runtime.getRuntime().addShutdownHook(Thread { app.stop() })
+
+    println("HTTP server successfully started!")
 }
 
 suspend fun execute(ctx: Context) {

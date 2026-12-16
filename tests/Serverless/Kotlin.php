@@ -7,6 +7,11 @@ use Tests\Serverless;
 
 class Kotlin extends Serverless
 {
+    public function testStartMessageAfterListen(): void
+    {
+        $this->assertStartMessageAfterListen();
+    }
+
     public function testSetCookie(): void
     {
         self::assertTrue(true); // Disable test till implemented
