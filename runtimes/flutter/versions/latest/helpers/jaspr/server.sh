@@ -7,7 +7,10 @@ cd /usr/local/server/src/function/
 
 if [ -z "$OPEN_RUNTIMES_START_COMMAND" ]; then
 	[ -x ./app ] || chmod +x ./app
-	START_COMMAND="./app"
+	# Code may be symlinked into the function path. Jaspr serves web/ from the
+	# executable's directory only when Platform.script matches the resolved
+	# executable, so start it by its resolved path.
+	START_COMMAND="$(readlink -f ./app)"
 else
 	START_COMMAND="$OPEN_RUNTIMES_START_COMMAND"
 fi
