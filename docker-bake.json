@@ -1674,7 +1674,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.4.28-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.4.29-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v6.1.10",
         "BUILD_PACKAGES": "linux-headers"
       },
@@ -1699,7 +1699,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.3.37-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.3.38-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v5.1.8",
         "BUILD_PACKAGES": "linux-headers"
       },
@@ -1724,7 +1724,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.2.36-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.2.37-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v5.1.8",
         "BUILD_PACKAGES": "linux-headers"
       },
