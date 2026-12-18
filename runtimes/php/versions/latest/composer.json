@@ -8,7 +8,7 @@
         "ext-swoole": "*"
     },
     "require-dev": {
-        "swoole/ide-helper": "4.6.7",
+        "swoole/ide-helper": "6.3.1",
         "phpunit/phpunit": "9.*.*",
         "vimeo/psalm": "4.7.2"
     },
