@@ -209,7 +209,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:22.23.5-alpine3.24",
+        "BASE_IMAGE": "node:22.24.0-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1"
       },
@@ -259,7 +259,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:24.22.3-alpine3.24",
+        "BASE_IMAGE": "node:24.24.0-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1"
       },
@@ -309,7 +309,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:26.13.1-alpine3.24",
+        "BASE_IMAGE": "node:26.15.1-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1",
         "YARN_VERSION": "1.22.22"
