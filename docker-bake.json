@@ -936,7 +936,7 @@
         "version": "./runtimes/dart/versions/3.14"
       },
       "args": {
-        "BASE_IMAGE": "dart:3.14.1"
+        "BASE_IMAGE": "dart:3.14.4"
       },
       "platforms": [
         "linux/amd64",
