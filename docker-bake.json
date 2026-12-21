@@ -1267,7 +1267,7 @@
       },
       "args": {
         "BASE_IMAGE": "debian:12.15-slim",
-        "FLUTTER_VERSION": "3.50.0"
+        "FLUTTER_VERSION": "3.50.3"
       },
       "platforms": [
         "linux/amd64",
