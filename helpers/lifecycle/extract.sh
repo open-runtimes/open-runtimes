@@ -144,6 +144,11 @@ fi
 
 echo -e "\e[90m$(date +[%H:%M:%S]) \e[31m[\e[0mopen-runtimes\e[31m]\e[97m Code extraction finished. \e[0m"
 
+if [ ! -f /usr/local/server/src/function/.open-runtimes ]; then
+	echo -e "\e[90m$(date +[%H:%M:%S]) \e[31m[\e[0mopen-runtimes\e[31m]\e[97m Build output is missing its runtime metadata (.open-runtimes), so it cannot start. Rebuild the deployment; if the build command changes how the runtime packages its output, remove that step. \e[0m"
+	exit 1
+fi
+
 # Apply env vars from build step
 set -o allexport
 . /usr/local/server/src/function/.open-runtimes

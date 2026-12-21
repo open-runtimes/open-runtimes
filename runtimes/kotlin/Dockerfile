@@ -17,6 +17,4 @@ RUN tar -xzf /tmp/maven.tar.gz -C /opt && \
 
 ENV OPEN_RUNTIMES_ENTRYPOINT=Index.kt
 
-ENV OPEN_RUNTIMES_SERVER_COMMAND="java -jar src/function/kotlin-runtime-1.0.0.jar"
-
 INCLUDE ./docker/base-after

@@ -103,6 +103,8 @@ class BuildCompression extends TestCase
         self::assertStringContainsString('extract_archive "$code_path" /usr/local/server/src/function', $extract);
         self::assertStringContainsString('[ "$code_path" = "/usr/local/server/src/function" ]', $extract);
         self::assertStringContainsString('for item in "$code_path"/*', $extract);
+        self::assertStringContainsString('missing its runtime metadata (.open-runtimes)', $extract);
+        self::assertLessThan(\strpos($extract, '. /usr/local/server/src/function/.open-runtimes'), \strpos($extract, 'missing its runtime metadata (.open-runtimes)'));
     }
 
     private function runCompressionSelection(array $env): array

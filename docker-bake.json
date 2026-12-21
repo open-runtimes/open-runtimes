@@ -134,6 +134,7 @@
     },
     "kotlin": {
       "targets": [
+        "kotlin-2_5",
         "kotlin-2_3",
         "kotlin-2_0",
         "kotlin-1_9",
@@ -145,6 +146,7 @@
       "targets": [
         "java-22",
         "java-25",
+        "java-27",
         "java-21_0",
         "java-18_0",
         "java-17_0",
@@ -162,6 +164,7 @@
     "dotnet": {
       "targets": [
         "dotnet-10",
+        "dotnet-11",
         "dotnet-8_0",
         "dotnet-7_0",
         "dotnet-6_0"
@@ -207,7 +210,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:22.23.4-alpine3.24",
+        "BASE_IMAGE": "node:22.24.0-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1"
       },
@@ -257,7 +260,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:24.22.1-alpine3.24",
+        "BASE_IMAGE": "node:24.24.0-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1"
       },
@@ -307,7 +310,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "node:26.12.1-alpine3.24",
+        "BASE_IMAGE": "node:26.15.1-alpine3.24",
         "INSTALL_SSR_TOOLING": "true",
         "NPM_VERSION": "12.2.1",
         "YARN_VERSION": "1.22.22"
@@ -672,7 +675,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.15.1-alpine3.24"
+        "BASE_IMAGE": "python:3.15.2-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -695,7 +698,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.14.9-alpine3.24"
+        "BASE_IMAGE": "python:3.14.10-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -718,7 +721,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.13.17-alpine3.24"
+        "BASE_IMAGE": "python:3.13.18-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -741,7 +744,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.12.15-alpine3.24"
+        "BASE_IMAGE": "python:3.12.16-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -764,7 +767,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.11.17-alpine3.24"
+        "BASE_IMAGE": "python:3.11.18-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -858,7 +861,7 @@
         "version": "./runtimes/python/versions/ml-3.13"
       },
       "args": {
-        "BASE_IMAGE": "python:3.13.17-bookworm",
+        "BASE_IMAGE": "python:3.13.18-bookworm",
         "SYSTEM_PACKAGES": "gcc pkg-config libhdf5-dev"
       },
       "platforms": [
@@ -882,7 +885,7 @@
         "version": "./runtimes/python/versions/ml-3.12"
       },
       "args": {
-        "BASE_IMAGE": "python:3.12.15-bookworm",
+        "BASE_IMAGE": "python:3.12.16-bookworm",
         "SYSTEM_PACKAGES": "gcc pkg-config libhdf5-dev"
       },
       "platforms": [
@@ -906,7 +909,7 @@
         "version": "./runtimes/python/versions/ml-3.11"
       },
       "args": {
-        "BASE_IMAGE": "python:3.11.17-bookworm",
+        "BASE_IMAGE": "python:3.11.18-bookworm",
         "SYSTEM_PACKAGES": "gcc pkg-config libhdf5-dev"
       },
       "platforms": [
@@ -933,7 +936,7 @@
         "version": "./runtimes/dart/versions/3.13"
       },
       "args": {
-        "BASE_IMAGE": "dart:3.13.6"
+        "BASE_IMAGE": "dart:3.13.7"
       },
       "platforms": [
         "linux/amd64",
@@ -1288,7 +1291,7 @@
       },
       "args": {
         "BASE_IMAGE": "debian:12.15-slim",
-        "FLUTTER_VERSION": "3.47.7"
+        "FLUTTER_VERSION": "3.47.9"
       },
       "platforms": [
         "linux/amd64",
@@ -1506,7 +1509,7 @@
         "version": "./runtimes/ruby/versions/4.0"
       },
       "args": {
-        "BASE_IMAGE": "ruby:4.0.9-alpine3.24"
+        "BASE_IMAGE": "ruby:4.0.10-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -1529,7 +1532,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "ruby:3.4.12-alpine3.24"
+        "BASE_IMAGE": "ruby:3.4.13-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -1552,7 +1555,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "ruby:3.3.13-alpine3.24"
+        "BASE_IMAGE": "ruby:3.3.14-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -1696,7 +1699,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.4.27-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.4.29-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v6.1.10",
         "BUILD_PACKAGES": "linux-headers"
       },
@@ -1721,7 +1724,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.3.36-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.3.38-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v5.1.8",
         "BUILD_PACKAGES": "linux-headers"
       },
@@ -1746,7 +1749,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "php:8.2.35-cli-alpine3.24",
+        "BASE_IMAGE": "php:8.2.37-cli-alpine3.24",
         "PHP_SWOOLE_VERSION": "v5.1.8",
         "BUILD_PACKAGES": "linux-headers"
       },
@@ -1903,7 +1906,30 @@
       ]
     },
     "_kotlin": {
-      "dockerfile-inline": "# syntax=docker/dockerfile:1\n# INCLUDE directives below are resolved by `bun ci/bake.ts`, which inlines the\n# referenced *.dockerfile fragments into docker-bake.json (dockerfile-inline).\nARG BASE_IMAGE\nFROM $${BASE_IMAGE}\n\nLABEL maintainer=\"team@appwrite.io\"\nLABEL namespace=\"open-runtimes\"\n\nENV OPEN_RUNTIMES_SECRET=open_runtime_secret\nENV OPEN_RUNTIMES_ENV=production\nENV OPEN_RUNTIMES_HEADERS=\"{}\"\n\n# Disable registry audit requests while constructing runtime images. Keeping\n# this as an ARG prevents the setting from leaking into the published image.\nARG npm_config_audit=false\n\n# Upgrade OS packages first: many pinned bases (EOL runtime versions, frozen\n# upstream images) are never rebuilt, so without this they keep shipping\n# outdated musl/glibc, OpenSSL, ca-certificates, ... even when we rebuild.\n# OS_UPGRADE=false skips only the upgrade, for bases whose distro repos are\n# gone (e.g. Debian 11: the security pool now 404s on dpkg, glibc, perl).\n# set -eu with one command per line: heredoc scripts don't stop on errors by\n# default, and set -e ignores failures on the left of &&, so a failed upgrade\n# or install would otherwise ship an unpatched or tini-less image.\nARG OS_UPGRADE=true\nRUN <<EOR\n    set -eu\n    if [ -f /etc/alpine-release ]; then\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            apk upgrade --no-cache\n        fi\n        apk add --no-cache util-linux zstd squashfs-tools tini\n        # isa-l (igzip) needs alpine 3.19+; older bases get pigz\n        apk add --no-cache isa-l || apk add --no-cache pigz\n    else\n        apt-get update\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \\\n                -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\n        fi\n        apt-get install -y util-linux zstd squashfs-tools tini pigz\n        # isal (igzip) is only packaged on newer debian/ubuntu; pigz covers the rest\n        apt-get install -y isal || true\n    fi\nEOR\n\nRUN mkdir -p /mnt/code /mnt/logs /mnt/telemetry /usr/local/build /usr/local/server/src/function\n\nWORKDIR /usr/local/server\n\n# Assemble /usr/local/server from named build contexts, in overlay precedence\n# order (later layers overwrite earlier ones):\n#   1. helpers  -> repo helpers/ (global lifecycle runner + shims)\n#   2. shared   -> runtimes/<shared family>/ (e.g. javascript/ for node), or empty\n#   3. latest   -> runtimes/<runtime>/versions/latest/\n#   4. version  -> runtimes/<runtime>/versions/<version>/ extras, or empty\nCOPY --from=helpers . /usr/local/server/helpers/\nCOPY --from=shared . /usr/local/server/\nCOPY --from=latest . /usr/local/server/\nCOPY --from=version . /usr/local/server/\nRUN rm -f /usr/local/server/.gitkeep /usr/local/server/Dockerfile /usr/local/server/build.dockerfile\n\nRUN apk add --no-cache bash\n\n# Maven resolves pom.xml dependencies during the build; the tarball is verified\n# and used directly so no second JDK is pulled in by a distro maven package\nADD --checksum=sha256:80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz /tmp/maven.tar.gz\nRUN tar -xzf /tmp/maven.tar.gz -C /opt && \\\n    ln -s /opt/apache-maven-3.9.16/bin/mvn /usr/local/bin/mvn && \\\n    rm /tmp/maven.tar.gz\n\nENV OPEN_RUNTIMES_ENTRYPOINT=Index.kt\n\nENV OPEN_RUNTIMES_SERVER_COMMAND=\"java -jar src/function/kotlin-runtime-1.0.0.jar\"\n\nRUN chmod -R +x /usr/local/server/helpers\n\nEXPOSE 3000\n\n# Override base-image defaults (for example SIGQUIT) for a common stop contract.\nSTOPSIGNAL SIGTERM\n"
+      "dockerfile-inline": "# syntax=docker/dockerfile:1\n# INCLUDE directives below are resolved by `bun ci/bake.ts`, which inlines the\n# referenced *.dockerfile fragments into docker-bake.json (dockerfile-inline).\nARG BASE_IMAGE\nFROM $${BASE_IMAGE}\n\nLABEL maintainer=\"team@appwrite.io\"\nLABEL namespace=\"open-runtimes\"\n\nENV OPEN_RUNTIMES_SECRET=open_runtime_secret\nENV OPEN_RUNTIMES_ENV=production\nENV OPEN_RUNTIMES_HEADERS=\"{}\"\n\n# Disable registry audit requests while constructing runtime images. Keeping\n# this as an ARG prevents the setting from leaking into the published image.\nARG npm_config_audit=false\n\n# Upgrade OS packages first: many pinned bases (EOL runtime versions, frozen\n# upstream images) are never rebuilt, so without this they keep shipping\n# outdated musl/glibc, OpenSSL, ca-certificates, ... even when we rebuild.\n# OS_UPGRADE=false skips only the upgrade, for bases whose distro repos are\n# gone (e.g. Debian 11: the security pool now 404s on dpkg, glibc, perl).\n# set -eu with one command per line: heredoc scripts don't stop on errors by\n# default, and set -e ignores failures on the left of &&, so a failed upgrade\n# or install would otherwise ship an unpatched or tini-less image.\nARG OS_UPGRADE=true\nRUN <<EOR\n    set -eu\n    if [ -f /etc/alpine-release ]; then\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            apk upgrade --no-cache\n        fi\n        apk add --no-cache util-linux zstd squashfs-tools tini\n        # isa-l (igzip) needs alpine 3.19+; older bases get pigz\n        apk add --no-cache isa-l || apk add --no-cache pigz\n    else\n        apt-get update\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \\\n                -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\n        fi\n        apt-get install -y util-linux zstd squashfs-tools tini pigz\n        # isal (igzip) is only packaged on newer debian/ubuntu; pigz covers the rest\n        apt-get install -y isal || true\n    fi\nEOR\n\nRUN mkdir -p /mnt/code /mnt/logs /mnt/telemetry /usr/local/build /usr/local/server/src/function\n\nWORKDIR /usr/local/server\n\n# Assemble /usr/local/server from named build contexts, in overlay precedence\n# order (later layers overwrite earlier ones):\n#   1. helpers  -> repo helpers/ (global lifecycle runner + shims)\n#   2. shared   -> runtimes/<shared family>/ (e.g. javascript/ for node), or empty\n#   3. latest   -> runtimes/<runtime>/versions/latest/\n#   4. version  -> runtimes/<runtime>/versions/<version>/ extras, or empty\nCOPY --from=helpers . /usr/local/server/helpers/\nCOPY --from=shared . /usr/local/server/\nCOPY --from=latest . /usr/local/server/\nCOPY --from=version . /usr/local/server/\nRUN rm -f /usr/local/server/.gitkeep /usr/local/server/Dockerfile /usr/local/server/build.dockerfile\n\nRUN apk add --no-cache bash\n\n# Maven resolves pom.xml dependencies during the build; the tarball is verified\n# and used directly so no second JDK is pulled in by a distro maven package\nADD --checksum=sha256:80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz /tmp/maven.tar.gz\nRUN tar -xzf /tmp/maven.tar.gz -C /opt && \\\n    ln -s /opt/apache-maven-3.9.16/bin/mvn /usr/local/bin/mvn && \\\n    rm /tmp/maven.tar.gz\n\nENV OPEN_RUNTIMES_ENTRYPOINT=Index.kt\n\nRUN chmod -R +x /usr/local/server/helpers\n\nEXPOSE 3000\n\n# Override base-image defaults (for example SIGQUIT) for a common stop contract.\nSTOPSIGNAL SIGTERM\n"
+    },
+    "kotlin-2_5": {
+      "inherits": [
+        "_base",
+        "_kotlin"
+      ],
+      "contexts": {
+        "helpers": "./helpers",
+        "shared": "./docker/empty",
+        "latest": "./runtimes/kotlin/versions/latest",
+        "version": "./runtimes/kotlin/versions/2.5"
+      },
+      "args": {
+        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23"
+      },
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "tags": [
+        "${REGISTRY}/kotlin:v5-2.5${TAG_SUFFIX}",
+        "${REGISTRY}/kotlin:v5-2.5${TAG_SUFFIX}${SHA_SUFFIX}"
+      ]
     },
     "kotlin-2_3": {
       "inherits": [
@@ -1917,10 +1943,11 @@
         "version": "./runtimes/kotlin/versions/2.3"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:25.0.4.1_1-jdk-alpine-3.23"
+        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23"
       },
       "platforms": [
-        "linux/amd64"
+        "linux/amd64",
+        "linux/arm64"
       ],
       "tags": [
         "${REGISTRY}/kotlin:v5-2.3${TAG_SUFFIX}",
@@ -1942,7 +1969,8 @@
         "BASE_IMAGE": "eclipse-temurin:22.0.2_9-jdk-alpine"
       },
       "platforms": [
-        "linux/amd64"
+        "linux/amd64",
+        "linux/arm64"
       ],
       "tags": [
         "${REGISTRY}/kotlin:v5-2.0${TAG_SUFFIX}",
@@ -2016,7 +2044,7 @@
       ]
     },
     "_java": {
-      "dockerfile-inline": "# syntax=docker/dockerfile:1\n# INCLUDE directives below are resolved by `bun ci/bake.ts`, which inlines the\n# referenced *.dockerfile fragments into docker-bake.json (dockerfile-inline).\nARG BASE_IMAGE\nFROM $${BASE_IMAGE}\n\n# Extra system packages installed before everything else (java >= 22: curl)\nARG SYSTEM_PACKAGES=\"\"\nRUN if [ -n \"$SYSTEM_PACKAGES\" ]; then \\\n        if [ -f /etc/alpine-release ]; then \\\n            apk add --no-cache $SYSTEM_PACKAGES; \\\n        else \\\n            apt-get update && apt-get install -y $SYSTEM_PACKAGES; \\\n        fi; \\\n    fi\n\nLABEL maintainer=\"team@appwrite.io\"\nLABEL namespace=\"open-runtimes\"\n\nENV OPEN_RUNTIMES_SECRET=open_runtime_secret\nENV OPEN_RUNTIMES_ENV=production\nENV OPEN_RUNTIMES_HEADERS=\"{}\"\n\n# Disable registry audit requests while constructing runtime images. Keeping\n# this as an ARG prevents the setting from leaking into the published image.\nARG npm_config_audit=false\n\n# Upgrade OS packages first: many pinned bases (EOL runtime versions, frozen\n# upstream images) are never rebuilt, so without this they keep shipping\n# outdated musl/glibc, OpenSSL, ca-certificates, ... even when we rebuild.\n# OS_UPGRADE=false skips only the upgrade, for bases whose distro repos are\n# gone (e.g. Debian 11: the security pool now 404s on dpkg, glibc, perl).\n# set -eu with one command per line: heredoc scripts don't stop on errors by\n# default, and set -e ignores failures on the left of &&, so a failed upgrade\n# or install would otherwise ship an unpatched or tini-less image.\nARG OS_UPGRADE=true\nRUN <<EOR\n    set -eu\n    if [ -f /etc/alpine-release ]; then\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            apk upgrade --no-cache\n        fi\n        apk add --no-cache util-linux zstd squashfs-tools tini\n        # isa-l (igzip) needs alpine 3.19+; older bases get pigz\n        apk add --no-cache isa-l || apk add --no-cache pigz\n    else\n        apt-get update\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \\\n                -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\n        fi\n        apt-get install -y util-linux zstd squashfs-tools tini pigz\n        # isal (igzip) is only packaged on newer debian/ubuntu; pigz covers the rest\n        apt-get install -y isal || true\n    fi\nEOR\n\nRUN mkdir -p /mnt/code /mnt/logs /mnt/telemetry /usr/local/build /usr/local/server/src/function\n\nWORKDIR /usr/local/server\n\n# Assemble /usr/local/server from named build contexts, in overlay precedence\n# order (later layers overwrite earlier ones):\n#   1. helpers  -> repo helpers/ (global lifecycle runner + shims)\n#   2. shared   -> runtimes/<shared family>/ (e.g. javascript/ for node), or empty\n#   3. latest   -> runtimes/<runtime>/versions/latest/\n#   4. version  -> runtimes/<runtime>/versions/<version>/ extras, or empty\nCOPY --from=helpers . /usr/local/server/helpers/\nCOPY --from=shared . /usr/local/server/\nCOPY --from=latest . /usr/local/server/\nCOPY --from=version . /usr/local/server/\nRUN rm -f /usr/local/server/.gitkeep /usr/local/server/Dockerfile /usr/local/server/build.dockerfile\n\nRUN if [ -f /etc/alpine-release ]; then \\\n        apk add --no-cache zip bash; \\\n    else \\\n        apt-get update && apt-get install -y zip bash; \\\n    fi\n\n# Maven resolves pom.xml dependencies during the build; the tarball is verified\n# and used directly so no second JDK is pulled in by a distro maven package\nADD --checksum=sha256:80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz /tmp/maven.tar.gz\nRUN tar -xzf /tmp/maven.tar.gz -C /opt && \\\n    ln -s /opt/apache-maven-3.9.16/bin/mvn /usr/local/bin/mvn && \\\n    rm /tmp/maven.tar.gz\n\nENV OPEN_RUNTIMES_ENTRYPOINT=Index.java\nENV OPEN_RUNTIMES_SERVER_COMMAND=\"java -jar src/function/java-runtime-1.0.0.jar\"\n\nRUN chmod -R +x /usr/local/server/helpers\n\nEXPOSE 3000\n\n# Override base-image defaults (for example SIGQUIT) for a common stop contract.\nSTOPSIGNAL SIGTERM\n"
+      "dockerfile-inline": "# syntax=docker/dockerfile:1\n# INCLUDE directives below are resolved by `bun ci/bake.ts`, which inlines the\n# referenced *.dockerfile fragments into docker-bake.json (dockerfile-inline).\nARG BASE_IMAGE\nFROM $${BASE_IMAGE}\n\n# Extra system packages installed before everything else (java >= 22: curl)\nARG SYSTEM_PACKAGES=\"\"\nRUN if [ -n \"$SYSTEM_PACKAGES\" ]; then \\\n        if [ -f /etc/alpine-release ]; then \\\n            apk add --no-cache $SYSTEM_PACKAGES; \\\n        else \\\n            apt-get update && apt-get install -y $SYSTEM_PACKAGES; \\\n        fi; \\\n    fi\n\nLABEL maintainer=\"team@appwrite.io\"\nLABEL namespace=\"open-runtimes\"\n\nENV OPEN_RUNTIMES_SECRET=open_runtime_secret\nENV OPEN_RUNTIMES_ENV=production\nENV OPEN_RUNTIMES_HEADERS=\"{}\"\n\n# Disable registry audit requests while constructing runtime images. Keeping\n# this as an ARG prevents the setting from leaking into the published image.\nARG npm_config_audit=false\n\n# Upgrade OS packages first: many pinned bases (EOL runtime versions, frozen\n# upstream images) are never rebuilt, so without this they keep shipping\n# outdated musl/glibc, OpenSSL, ca-certificates, ... even when we rebuild.\n# OS_UPGRADE=false skips only the upgrade, for bases whose distro repos are\n# gone (e.g. Debian 11: the security pool now 404s on dpkg, glibc, perl).\n# set -eu with one command per line: heredoc scripts don't stop on errors by\n# default, and set -e ignores failures on the left of &&, so a failed upgrade\n# or install would otherwise ship an unpatched or tini-less image.\nARG OS_UPGRADE=true\nRUN <<EOR\n    set -eu\n    if [ -f /etc/alpine-release ]; then\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            apk upgrade --no-cache\n        fi\n        apk add --no-cache util-linux zstd squashfs-tools tini\n        # isa-l (igzip) needs alpine 3.19+; older bases get pigz\n        apk add --no-cache isa-l || apk add --no-cache pigz\n    else\n        apt-get update\n        if [ \"$OS_UPGRADE\" = \"true\" ]; then\n            DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \\\n                -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\n        fi\n        apt-get install -y util-linux zstd squashfs-tools tini pigz\n        # isal (igzip) is only packaged on newer debian/ubuntu; pigz covers the rest\n        apt-get install -y isal || true\n    fi\nEOR\n\nRUN mkdir -p /mnt/code /mnt/logs /mnt/telemetry /usr/local/build /usr/local/server/src/function\n\nWORKDIR /usr/local/server\n\n# Assemble /usr/local/server from named build contexts, in overlay precedence\n# order (later layers overwrite earlier ones):\n#   1. helpers  -> repo helpers/ (global lifecycle runner + shims)\n#   2. shared   -> runtimes/<shared family>/ (e.g. javascript/ for node), or empty\n#   3. latest   -> runtimes/<runtime>/versions/latest/\n#   4. version  -> runtimes/<runtime>/versions/<version>/ extras, or empty\nCOPY --from=helpers . /usr/local/server/helpers/\nCOPY --from=shared . /usr/local/server/\nCOPY --from=latest . /usr/local/server/\nCOPY --from=version . /usr/local/server/\nRUN rm -f /usr/local/server/.gitkeep /usr/local/server/Dockerfile /usr/local/server/build.dockerfile\n\nRUN if [ -f /etc/alpine-release ]; then \\\n        apk add --no-cache zip bash; \\\n    else \\\n        apt-get update && apt-get install -y zip bash; \\\n    fi\n\n# Maven resolves pom.xml dependencies during the build; the tarball is verified\n# and used directly so no second JDK is pulled in by a distro maven package\nADD --checksum=sha256:80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz /tmp/maven.tar.gz\nRUN tar -xzf /tmp/maven.tar.gz -C /opt && \\\n    ln -s /opt/apache-maven-3.9.16/bin/mvn /usr/local/bin/mvn && \\\n    rm /tmp/maven.tar.gz\n\nENV OPEN_RUNTIMES_ENTRYPOINT=Index.java\n\nRUN chmod -R +x /usr/local/server/helpers\n\nEXPOSE 3000\n\n# Override base-image defaults (for example SIGQUIT) for a common stop contract.\nSTOPSIGNAL SIGTERM\n"
     },
     "java-22": {
       "inherits": [
@@ -2054,7 +2082,7 @@
         "version": "./runtimes/java/versions/25"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:25.0.4.1_1-jdk-alpine-3.23",
+        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23",
         "SYSTEM_PACKAGES": "curl"
       },
       "platforms": [
@@ -2064,6 +2092,30 @@
       "tags": [
         "${REGISTRY}/java:v5-25${TAG_SUFFIX}",
         "${REGISTRY}/java:v5-25${TAG_SUFFIX}${SHA_SUFFIX}"
+      ]
+    },
+    "java-27": {
+      "inherits": [
+        "_base",
+        "_java"
+      ],
+      "contexts": {
+        "helpers": "./helpers",
+        "shared": "./docker/empty",
+        "latest": "./runtimes/java/versions/latest",
+        "version": "./runtimes/java/versions/27"
+      },
+      "args": {
+        "BASE_IMAGE": "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24",
+        "SYSTEM_PACKAGES": "curl"
+      },
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "tags": [
+        "${REGISTRY}/java:v5-27${TAG_SUFFIX}",
+        "${REGISTRY}/java:v5-27${TAG_SUFFIX}${SHA_SUFFIX}"
       ]
     },
     "java-21_0": {
@@ -2078,7 +2130,7 @@
         "version": "./runtimes/java/versions/21.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:21.0.12.1_1-jdk-alpine-3.23"
+        "BASE_IMAGE": "eclipse-temurin:21.0.13_9-jdk-alpine-3.23"
       },
       "platforms": [
         "linux/amd64",
@@ -2124,7 +2176,7 @@
         "version": "./runtimes/java/versions/17.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:17.0.20.1_1-jdk-jammy"
+        "BASE_IMAGE": "eclipse-temurin:17.0.21_9-jdk-jammy"
       },
       "platforms": [
         "linux/amd64",
@@ -2147,7 +2199,7 @@
         "version": "./runtimes/java/versions/11.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:11.0.32.1_1-jdk-jammy"
+        "BASE_IMAGE": "eclipse-temurin:11.0.33_10-jdk-jammy"
       },
       "platforms": [
         "linux/amd64",
@@ -2170,7 +2222,7 @@
         "version": "./runtimes/java/versions/8.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:8u504-b01-jdk-jammy"
+        "BASE_IMAGE": "eclipse-temurin:8u512-b09-jdk-jammy"
       },
       "platforms": [
         "linux/amd64",
@@ -2196,7 +2248,7 @@
         "version": "./runtimes/cpp/versions/17"
       },
       "args": {
-        "BASE_IMAGE": "alpine:3.23.7"
+        "BASE_IMAGE": "alpine:3.23.8"
       },
       "platforms": [
         "linux/amd64",
@@ -2219,7 +2271,7 @@
         "version": "./runtimes/cpp/versions/20"
       },
       "args": {
-        "BASE_IMAGE": "alpine:3.23.7"
+        "BASE_IMAGE": "alpine:3.23.8"
       },
       "platforms": [
         "linux/amd64",
@@ -2242,7 +2294,7 @@
         "version": "./runtimes/cpp/versions/23"
       },
       "args": {
-        "BASE_IMAGE": "alpine:3.23.7"
+        "BASE_IMAGE": "alpine:3.23.8"
       },
       "platforms": [
         "linux/amd64",
@@ -2268,7 +2320,7 @@
         "version": "./runtimes/dotnet/versions/10"
       },
       "args": {
-        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:10.0.402-alpine3.24"
+        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:10.0.405-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2277,6 +2329,29 @@
       "tags": [
         "${REGISTRY}/dotnet:v5-10${TAG_SUFFIX}",
         "${REGISTRY}/dotnet:v5-10${TAG_SUFFIX}${SHA_SUFFIX}"
+      ]
+    },
+    "dotnet-11": {
+      "inherits": [
+        "_base",
+        "_dotnet"
+      ],
+      "contexts": {
+        "helpers": "./helpers",
+        "shared": "./docker/empty",
+        "latest": "./runtimes/dotnet/versions/latest",
+        "version": "./runtimes/dotnet/versions/11"
+      },
+      "args": {
+        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24"
+      },
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "tags": [
+        "${REGISTRY}/dotnet:v5-11${TAG_SUFFIX}",
+        "${REGISTRY}/dotnet:v5-11${TAG_SUFFIX}${SHA_SUFFIX}"
       ]
     },
     "dotnet-8_0": {
@@ -2291,7 +2366,7 @@
         "version": "./runtimes/dotnet/versions/8.0"
       },
       "args": {
-        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:8.0.426-alpine3.24"
+        "BASE_IMAGE": "mcr.microsoft.com/dotnet/sdk:8.0.428-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2363,7 +2438,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "golang:1.27.3-alpine3.24"
+        "BASE_IMAGE": "golang:1.27.4-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2386,7 +2461,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "golang:1.26.10-alpine3.24"
+        "BASE_IMAGE": "golang:1.26.11-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2481,7 +2556,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "oven/bun:1.4.4-alpine",
+        "BASE_IMAGE": "oven/bun:1.4.5-alpine",
         "NPM_VERSION": "12.2.1"
       },
       "platforms": [
@@ -2604,7 +2679,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "joseluisq/static-web-server:2.44.1-alpine"
+        "BASE_IMAGE": "joseluisq/static-web-server:2.44.3-alpine"
       },
       "platforms": [
         "linux/amd64",

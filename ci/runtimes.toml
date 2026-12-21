@@ -122,7 +122,7 @@ test = "Serverless/Swift.php"
 [kotlin]
 entry = "Tests.kt"
 entry_no_export = "NoExport.kt"
-versions = ["2.3", "2.0", "1.9", "1.8", "1.6"]
+versions = ["2.5", "2.3", "2.0", "1.9", "1.8", "1.6"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "apk add curl && curl -sSLO https://github.com/pinterest/ktlint/releases/download/1.3.1/ktlint && chmod a+x ktlint && mv ktlint /usr/local/bin/", check = "ktlint .", write = "ktlint --format ." }
 tools = "bash gradlew --version"
@@ -131,9 +131,9 @@ test = "Serverless/Kotlin.php"
 [java]
 entry = "Tests.java"
 entry_no_export = "NoExport.java"
-versions = ["25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
+versions = ["27", "25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
-formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.34.1/google-java-format-1.34.1-all-deps.jar && chmod a+x google-java-format-1.34.1-all-deps.jar && mv google-java-format-1.34.1-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
+formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.37.0/google-java-format-1.37.0-all-deps.jar && chmod a+x google-java-format-1.37.0-all-deps.jar && mv google-java-format-1.37.0-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
 tools = "bash gradlew --version"
 test = "Serverless/Java.php"
 
@@ -151,7 +151,7 @@ entry = "Tests.cs"
 # No entry_no_export: the dotnet runtime binds `new Handler()` at compile time
 # and compiles every .cs file, so entrypoint-based no-export detection (503 on
 # missing export) cannot work with the current build model.
-versions = ["10", "8.0", "7.0", "6.0"]
+versions = ["11", "10", "8.0", "7.0", "6.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "dotnet tool install --global csharpier", check = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier check .'", write = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier format .'" }
 tools = "dotnet --version"
@@ -272,6 +272,46 @@ tools = "node --version && npm --version && npx --version && pnpm --version && y
 test = "SSR/Remix.php"
 output = "./build"
 
+[express]
+report_size = false
+drain = true
+runtime = { name = "node", version = "24" }
+entry = "server.js"
+commands = { install = "npm install", start = "bash helpers/express/server.sh" }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
+tools = "node --version && npm --version"
+test = "SSR/Express.php"
+
+[nestjs]
+report_size = false
+drain = true
+runtime = { name = "node", version = "24" }
+entry = "dist/main.js"
+commands = { install = "npm install && npm run build", start = "bash helpers/nestjs/server.sh" }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
+tools = "node --version && npm --version"
+test = "SSR/NestJS.php"
+
+[flask]
+report_size = false
+drain = true
+runtime = { name = "python", version = "3.14" }
+entry = "app.py"
+commands = { install = "pip install --no-cache-dir -r requirements.txt", start = "bash helpers/flask/server.sh" }
+formatter = { prepare = "pip install ruff", check = "ruff format --check", write = "ruff format" }
+tools = "python --version && pip --version"
+test = "SSR/Flask.php"
+
+[django]
+report_size = false
+drain = true
+runtime = { name = "python", version = "3.14" }
+entry = "manage.py"
+commands = { install = "pip install --no-cache-dir -r requirements.txt", start = "bash helpers/django/server.sh" }
+formatter = { prepare = "pip install ruff", check = "ruff format --check", write = "ruff format" }
+tools = "python --version && pip --version"
+test = "SSR/Django.php"
+
 [angular]
 report_size = false
 runtime = { name = "node", version = "24" }
@@ -331,11 +371,11 @@ output = "./.next"
 # ─────────────────────────────────────────────────────────────────────────────
 
 [node.build.versions]
-"26" = { base = "node:26.12.1-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1", YARN_VERSION = "1.22.22" } }
+"26" = { base = "node:26.15.1-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1", YARN_VERSION = "1.22.22" } }
 "25" = { base = "node:25.9.0-alpine3.23", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.21.1" } }
-"24" = { base = "node:24.22.1-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" } }
+"24" = { base = "node:24.24.0-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" } }
 "23" = { base = "node:23.11.1-alpine3.22", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.21.1" } }
-"22" = { base = "node:22.23.4-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" } }
+"22" = { base = "node:22.24.0-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" } }
 "21.0" = { base = "node:21.7.3-alpine3.20", args = { NPM_VERSION = "10.9.9" } }
 "20.0" = { base = "node:20.20.2-alpine3.23", args = { NPM_VERSION = "11.21.1" } }
 "19.0" = { base = "node:19.9.0-alpine3.18", args = { NPM_VERSION = "9.9.4" } }
@@ -354,11 +394,11 @@ output = "./.next"
 "1.21" = { base = "denoland/deno:alpine-1.21.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"] }
 
 [python.build.versions]
-"3.15" = { base = "python:3.15.1-alpine3.24" }
-"3.14" = { base = "python:3.14.9-alpine3.24" }
-"3.13" = { base = "python:3.13.17-alpine3.24" }
-"3.12" = { base = "python:3.12.15-alpine3.24" }
-"3.11" = { base = "python:3.11.17-alpine3.24" }
+"3.15" = { base = "python:3.15.2-alpine3.24" }
+"3.14" = { base = "python:3.14.10-alpine3.24" }
+"3.13" = { base = "python:3.13.18-alpine3.24" }
+"3.12" = { base = "python:3.12.16-alpine3.24" }
+"3.11" = { base = "python:3.11.18-alpine3.24" }
 "3.10" = { base = "python:3.10.22-alpine3.24" }
 "3.9" = { base = "python:3.9.25-alpine3.22", args = { PIP_VERSION = "26.0.1" } }
 "3.8" = { base = "python:3.8.20-alpine3.20", args = { PIP_VERSION = "25.0.1" } }
@@ -368,12 +408,12 @@ runtime_dir = "python"
 image = "python-ml"
 
 [python-ml.build.versions]
-"3.13" = { base = "python:3.13.17-bookworm", version_dir = "ml-3.13", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
-"3.12" = { base = "python:3.12.15-bookworm", version_dir = "ml-3.12", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
-"3.11" = { base = "python:3.11.17-bookworm", version_dir = "ml-3.11", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
+"3.13" = { base = "python:3.13.18-bookworm", version_dir = "ml-3.13", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
+"3.12" = { base = "python:3.12.16-bookworm", version_dir = "ml-3.12", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
+"3.11" = { base = "python:3.11.18-bookworm", version_dir = "ml-3.11", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
 
 [dart.build.versions]
-"3.13" = { base = "dart:3.13.6" }
+"3.13" = { base = "dart:3.13.7" }
 "3.12" = { base = "dart:3.12.2" }
 "3.11" = { base = "dart:3.11.6" }
 "3.10" = { base = "dart:3.10.9" }
@@ -396,7 +436,7 @@ audit = false
 
 [flutter.build.versions]
 "3.50" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.50.0" } }
-"3.47" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.47.7" } }
+"3.47" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.47.9" } }
 "3.44" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.44.9" } }
 "3.41" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.41.9" } }
 "3.38" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.38.10" } }
@@ -407,9 +447,9 @@ audit = false
 "3.24" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.24.5" } }
 
 [ruby.build.versions]
-"4.0" = { base = "ruby:4.0.9-alpine3.24" }
-"3.4" = { base = "ruby:3.4.12-alpine3.24" }
-"3.3" = { base = "ruby:3.3.13-alpine3.24" }
+"4.0" = { base = "ruby:4.0.10-alpine3.24" }
+"3.4" = { base = "ruby:3.4.13-alpine3.24" }
+"3.3" = { base = "ruby:3.3.14-alpine3.24" }
 "3.2" = { base = "ruby:3.2.11-alpine3.23" }
 "3.1" = { base = "ruby:3.1.7-alpine3.20" }
 "3.0" = { base = "ruby:3.0.7-alpine3.16" }
@@ -418,9 +458,9 @@ audit = false
 # Swoole 6 removed APIs user code may call (Coroutine\\MySQL/Redis, System::fread/
 # fwrite/fgets, Lock::trylock/lockwait), so existing lines stay on the final
 # Swoole 5.1 release; only 8.4 (already on 6.x) and new lines use Swoole 6.
-"8.4" = { base = "php:8.4.27-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v6.1.10", BUILD_PACKAGES = "linux-headers" } }
-"8.3" = { base = "php:8.3.36-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" } }
-"8.2" = { base = "php:8.2.35-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" } }
+"8.4" = { base = "php:8.4.29-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v6.1.10", BUILD_PACKAGES = "linux-headers" } }
+"8.3" = { base = "php:8.3.38-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" } }
+"8.2" = { base = "php:8.2.37-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" } }
 "8.1" = { base = "php:8.1.34-cli-alpine3.22", args = { PHP_SWOOLE_VERSION = "v5.1.8" } }
 "8.0" = { base = "php:8.0.30-cli-alpine3.16", args = { PHP_SWOOLE_VERSION = "v4.7.0" } }
 
@@ -430,48 +470,49 @@ audit = false
 "5.9" = { base = "swift:5.9.2-jammy" }
 "5.8" = { base = "swift:5.8.1-jammy" }
 
-[kotlin.build]
-platforms = ["linux/amd64"]
-
 [kotlin.build.versions]
-"2.3" = { base = "eclipse-temurin:25.0.4.1_1-jdk-alpine-3.23" }
+"2.5" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23" }
+"2.3" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23" }
 "2.0" = { base = "eclipse-temurin:22.0.2_9-jdk-alpine" }
-"1.9" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine" }
-"1.8" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine" }
-"1.6" = { base = "eclipse-temurin:18.0.2.1_1-jdk-alpine" }
+# The Temurin 18 and 19 Alpine images are amd64-only.
+"1.9" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine", platforms = ["linux/amd64"] }
+"1.8" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine", platforms = ["linux/amd64"] }
+"1.6" = { base = "eclipse-temurin:18.0.2.1_1-jdk-alpine", platforms = ["linux/amd64"] }
 
 [java.build.versions]
-"25" = { base = "eclipse-temurin:25.0.4.1_1-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" } }
+"27" = { base = "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24", args = { SYSTEM_PACKAGES = "curl" } }
+"25" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" } }
 # Temurin publishes multi-arch Alpine images only for JDK 21+. The Alpine
 # variants of JDK 8/11/17 are amd64-only and JDK 18/22 have no Alpine 3.23
 # build at all, so those five stay on Jammy for linux/arm64 support.
 "22" = { base = "eclipse-temurin:22.0.2_9-jdk-jammy", args = { SYSTEM_PACKAGES = "curl" } }
-"21.0" = { base = "eclipse-temurin:21.0.12.1_1-jdk-alpine-3.23" }
+"21.0" = { base = "eclipse-temurin:21.0.13_9-jdk-alpine-3.23" }
 "18.0" = { base = "eclipse-temurin:18.0.2.1_1-jdk-jammy" }
-"17.0" = { base = "eclipse-temurin:17.0.20.1_1-jdk-jammy" }
-"11.0" = { base = "eclipse-temurin:11.0.32.1_1-jdk-jammy" }
-"8.0" = { base = "eclipse-temurin:8u504-b01-jdk-jammy" }
+"17.0" = { base = "eclipse-temurin:17.0.21_9-jdk-jammy" }
+"11.0" = { base = "eclipse-temurin:11.0.33_10-jdk-jammy" }
+"8.0" = { base = "eclipse-temurin:8u512-b09-jdk-jammy" }
 
 [cpp.build.versions]
-"23" = { base = "alpine:3.23.7" }
-"20" = { base = "alpine:3.23.7" }
-"17" = { base = "alpine:3.23.7" }
+"23" = { base = "alpine:3.23.8" }
+"20" = { base = "alpine:3.23.8" }
+"17" = { base = "alpine:3.23.8" }
 
 [dotnet.build.versions]
-"10" = { base = "mcr.microsoft.com/dotnet/sdk:10.0.402-alpine3.24" }
-"8.0" = { base = "mcr.microsoft.com/dotnet/sdk:8.0.426-alpine3.24" }
+"11" = { base = "mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24" }
+"10" = { base = "mcr.microsoft.com/dotnet/sdk:10.0.405-alpine3.24" }
+"8.0" = { base = "mcr.microsoft.com/dotnet/sdk:8.0.428-alpine3.24" }
 "7.0" = { base = "mcr.microsoft.com/dotnet/sdk:7.0.410-alpine3.19" }
 "6.0" = { base = "mcr.microsoft.com/dotnet/sdk:6.0.428-1-alpine3.20" }
 
 [go.build.versions]
-"1.27" = { base = "golang:1.27.3-alpine3.24" }
-"1.26" = { base = "golang:1.26.10-alpine3.24" }
+"1.27" = { base = "golang:1.27.4-alpine3.24" }
+"1.26" = { base = "golang:1.26.11-alpine3.24" }
 "1.25" = { base = "golang:1.25.14-alpine3.24" }
 "1.24" = { base = "golang:1.24.13-alpine3.23" }
 "1.23" = { base = "golang:1.23.12-alpine3.22" }
 
 [bun.build.versions]
-"1.4" = { base = "oven/bun:1.4.4-alpine", args = { NPM_VERSION = "12.2.1" } }
+"1.4" = { base = "oven/bun:1.4.5-alpine", args = { NPM_VERSION = "12.2.1" } }
 "1.3" = { base = "oven/bun:1.3.14-alpine", args = { NPM_VERSION = "12.2.1" } }
 "1.2" = { base = "oven/bun:1.2.23-alpine", args = { NPM_VERSION = "10.9.9" } }
 "1.1" = { base = "oven/bun:1.1.45-alpine", args = { NPM_VERSION = "10.9.9" } }
@@ -482,4 +523,4 @@ platforms = ["linux/amd64"]
 "1.83" = { base = "rust:1.83-alpine" }
 
 [static.build.versions]
-"1" = { base = "joseluisq/static-web-server:2.44.1-alpine" }
+"1" = { base = "joseluisq/static-web-server:2.44.3-alpine" }

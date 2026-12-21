@@ -243,22 +243,16 @@ def action(request, response, logger)
     body = Enumerator.new do |out|
       # Puma corks the socket, which holds each chunk back for up to 200ms
       request.env['puma.socket'].setsockopt(Socket::IPPROTO_TCP, Socket::TCP_CORK, 0)
-      remaining = [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.001].max unless deadline.nil?
 
+      # The timeout applies until the stream starts; a started stream runs on
       begin
-        Timeout.timeout(remaining) do
-          loop do
-            out << output['stream'].next.to_s
-          end
+        loop do
+          out << output['stream'].next.to_s
         end
       rescue Puma::ConnectionError
         raise
       rescue StandardError => e
-        if !deadline.nil? && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-          context.error('Execution timed out.')
-        else
-          context.error(e.full_message + "\n" + e.backtrace.join("\n"))
-        end
+        context.error(e.full_message + "\n" + e.backtrace.join("\n"))
         raise Puma::ConnectionError
       ensure
         logger.end

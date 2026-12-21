@@ -230,6 +230,7 @@ When you can have two!
 		})
 	case "logs":
 		fmt.Println("Native log")
+		fmt.Fprintln(os.Stderr, "Native error")
 		Context.Log(errors.New("Debug log"))
 		Context.Error("Error log")
 

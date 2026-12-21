@@ -12,6 +12,14 @@ class Go extends Serverless
         self::assertTrue(true); // Disable test till implemented
     }
     
+    public function testLogs(): void
+    {
+        parent::testLogs();
+
+        $response = Client::execute(headers: ['x-action' => 'logs']);
+        self::assertStringContainsString('Native error', Client::getErrors($response['headers']['x-open-runtimes-log-id']));
+    }
+
     public function testDeprecatedMethodsBytesBody(): void
     {
         $response = Client::execute(body: 'Hello', headers: ['x-action' => 'deprecatedMethodsBytesBody']);

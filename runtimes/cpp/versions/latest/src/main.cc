@@ -423,35 +423,26 @@ int main()
                     if (output.stream)
                     {
                         const std::shared_ptr<drogon::HttpResponse> streamRes = drogon::HttpResponse::newAsyncStreamResponse(
-                            [stream = output.stream, first, context, logger, timeout, deadline](drogon::ResponseStreamPtr responseStream) {
-                                std::thread([stream, first, context, logger, timeout, deadline, responseStream = std::move(responseStream)]() mutable {
-                                    std::thread thread([&]() {
-                                        try {
-                                            for (auto chunk = first; chunk; chunk = stream())
+                            [stream = output.stream, first, context, logger](drogon::ResponseStreamPtr responseStream) {
+                                // The timeout applies until the first chunk; a started stream runs on
+                                std::thread([stream, first, context, logger, responseStream = std::move(responseStream)]() mutable {
+                                    try {
+                                        for (auto chunk = first; chunk; chunk = stream())
+                                        {
+                                            // drogon frames an empty chunk as the end of the stream
+                                            if (!chunk->empty() && !responseStream->send(*chunk))
                                             {
-                                                // drogon frames an empty chunk as the end of the stream
-                                                if (!chunk->empty() && !responseStream->send(*chunk))
-                                                {
-                                                    break;
-                                                }
+                                                break;
                                             }
-                                        } catch (const std::exception &e)
-                                        {
-                                            context.error(e.what());
-                                        } catch (...)
-                                        {
-                                            context.error("Unknown exception");
                                         }
-                                    });
-
-                                    std::future<void> waiter = std::async(std::launch::async, &std::thread::join, &thread);
-
-                                    if (timeout != -1 && waiter.wait_until(deadline) == std::future_status::timeout) {
-                                        context.error("Execution timed out.");
-                                        pthread_cancel(thread.native_handle());
+                                    } catch (const std::exception &e)
+                                    {
+                                        context.error(e.what());
+                                    } catch (...)
+                                    {
+                                        context.error("Unknown exception");
                                     }
 
-                                    waiter.wait();
                                     logger->end();
                                     responseStream->close();
                                 }).detach();

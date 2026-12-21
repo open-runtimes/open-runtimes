@@ -19,7 +19,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.eclipse.jetty.server.Request;
 
 public class Server {
@@ -32,21 +31,19 @@ public class Server {
   private static final ExecutorService executor = Executors.newCachedThreadPool();
 
   public static void main(String[] args) {
-    System.out.println("HTTP server successfully started!");
-
     Javalin app =
         Javalin.create(
                 config -> {
                   config.maxRequestSize = 20L * 1024 * 1024;
                 })
-            .start(3000)
             .get("/*", Server::execute)
             .post("/*", Server::execute)
             .put("/*", Server::execute)
             .delete("/*", Server::execute)
             .patch("/*", Server::execute)
             .options("/*", Server::execute)
-            .head("/*", Server::execute);
+            .head("/*", Server::execute)
+            .start(3000);
     app.jettyServer().server().setStopTimeout(30_000);
     Runtime.getRuntime()
         .addShutdownHook(
@@ -55,6 +52,8 @@ public class Server {
                   app.stop();
                   executor.shutdown();
                 }));
+
+    System.out.println("HTTP server successfully started!");
   }
 
   public static Context execute(Context ctx) {
@@ -370,7 +369,7 @@ public class Server {
 
     if (output.getStream() != null) {
       ctx.status(output.getStatusCode());
-      stream(ctx, first, iterator, context, logger, safeTimeout, deadline);
+      stream(ctx, first, iterator, context, logger);
       return ctx;
     }
 
@@ -388,52 +387,29 @@ public class Server {
       List<Object> first,
       Iterator<?> iterator,
       RuntimeContext context,
-      RuntimeLogger logger,
-      int safeTimeout,
-      long deadline) {
-    AtomicBoolean timedOut = new AtomicBoolean();
-    Callable<Void> write =
-        () -> {
-          OutputStream out = ctx.res.getOutputStream();
-          while (!timedOut.get() && (!first.isEmpty() || iterator.hasNext())) {
-            Object chunk = first.isEmpty() ? iterator.next() : first.remove(0);
-            if (timedOut.get()) {
-              break;
-            }
-            byte[] bytes =
-                chunk instanceof byte[]
-                    ? (byte[]) chunk
-                    : String.valueOf(chunk).getBytes(StandardCharsets.UTF_8);
-            try {
-              out.write(bytes);
-              out.flush();
-            } catch (IOException e) {
-              // Connection closed
-              break;
-            }
-          }
-          return null;
-        };
-
+      RuntimeLogger logger) {
+    // The timeout applies until the first chunk; a started stream runs on
     String failure = null;
     try {
-      if (safeTimeout > 0) {
-        Future<Void> future = executor.submit(write);
+      OutputStream out = ctx.res.getOutputStream();
+      while (!first.isEmpty() || iterator.hasNext()) {
+        Object chunk = first.isEmpty() ? iterator.next() : first.remove(0);
+        byte[] bytes =
+            chunk instanceof byte[]
+                ? (byte[]) chunk
+                : String.valueOf(chunk).getBytes(StandardCharsets.UTF_8);
         try {
-          future.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
-        } catch (TimeoutException e) {
-          timedOut.set(true);
-          future.cancel(true);
-          failure = "Execution timed out.";
+          out.write(bytes);
+          out.flush();
+        } catch (IOException e) {
+          // Connection closed
+          break;
         }
-      } else {
-        write.call();
       }
     } catch (Throwable e) {
-      Throwable cause = e instanceof ExecutionException ? e.getCause() : e;
       StringWriter sw = new StringWriter();
       PrintWriter pw = new PrintWriter(sw);
-      cause.printStackTrace(pw);
+      e.printStackTrace(pw);
       failure = sw.toString();
     }
 

@@ -30,6 +30,5 @@ RUN tar -xzf /tmp/maven.tar.gz -C /opt && \
     rm /tmp/maven.tar.gz
 
 ENV OPEN_RUNTIMES_ENTRYPOINT=Index.java
-ENV OPEN_RUNTIMES_SERVER_COMMAND="java -jar src/function/java-runtime-1.0.0.jar"
 
 INCLUDE ./docker/base-after
