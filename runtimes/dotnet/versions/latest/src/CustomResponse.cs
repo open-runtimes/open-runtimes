@@ -60,8 +60,16 @@ namespace DotNetRuntime
             httpContext.Response.StatusCode = _statusCode;
             httpContext.Response.ContentType = contentTypeValue;
 
+            // Kestrel throws on any body write for these, even an empty one
+            var bodyless = _statusCode == 204 || _statusCode == 304;
+
             if (_stream == null)
             {
+                if (bodyless)
+                {
+                    return;
+                }
+
                 httpContext.Response.ContentLength = _body.Length;
                 await httpContext.Response.Body.WriteAsync(_body, 0, _body.Length);
                 return;
@@ -87,14 +95,20 @@ namespace DotNetRuntime
             {
                 // Pull the first chunk before headers so an early failure still gets a 500
                 await next.WaitAsync(stop.Token);
+                // The timeout applies until the stream starts; a started stream runs on
+                stop.CancelAfter(Timeout.Infinite);
                 await httpContext.Response.Body.FlushAsync();
 
                 while (await next.WaitAsync(stop.Token))
                 {
-                    var bytes = chunks.Current is byte[] binary
-                        ? binary
-                        : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
-                    await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
+                    // The stream still runs to the end so its code and logs finish
+                    if (!bodyless)
+                    {
+                        var bytes = chunks.Current is byte[] binary
+                            ? binary
+                            : Encoding.UTF8.GetBytes(chunks.Current?.ToString() ?? "");
+                        await httpContext.Response.Body.WriteAsync(bytes, stop.Token);
+                    }
                     next = chunks.MoveNextAsync().AsTask();
                 }
             }

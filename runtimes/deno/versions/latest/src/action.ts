@@ -203,7 +203,6 @@ export const action = async (logger: Logger, ctx: any) => {
 
   let output: any = null;
   let userFunction: any = null;
-  let deadline: number | null = null;
   let first: any = null;
 
   const entrypoint = config.entrypoint;
@@ -269,16 +268,22 @@ export const action = async (logger: Logger, ctx: any) => {
       if (safeTimeout !== null) {
         const safeTimeoutConst: number = safeTimeout;
         let executed = true;
-        deadline = Date.now() + safeTimeoutConst * 1000;
 
+        // Until it fires, a pending timer holds this execution in memory, so
+        // clear it as soon as the race is settled.
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const timeoutPromise = new Promise((promiseRes) => {
-          setTimeout(() => {
+          timer = setTimeout(() => {
             executed = false;
             promiseRes(true);
           }, safeTimeoutConst * 1000);
         });
 
-        await Promise.race([execute(), timeoutPromise]);
+        try {
+          await Promise.race([execute(), timeoutPromise]);
+        } finally {
+          clearTimeout(timer);
+        }
 
         if (!executed) {
           context.error("Execution timed out.");
@@ -342,29 +347,16 @@ export const action = async (logger: Logger, ctx: any) => {
     ctx.response.headers.delete("content-length");
 
     const iterator = output.stream;
-    let timer: ReturnType<typeof setTimeout> | undefined;
 
     logger.overrideNativeLogs();
 
     const finish = async () => {
-      clearTimeout(timer);
       logger.revertNativeLogs();
       await logger.end();
     };
 
+    // The timeout applies until the stream starts; a started stream runs on
     const body = new ReadableStream({
-      start(controller) {
-        if (deadline === null) {
-          return;
-        }
-
-        timer = setTimeout(async () => {
-          context.error("Execution timed out.");
-          Promise.resolve(iterator.return?.()).catch(() => {});
-          await finish().catch(() => {});
-          controller.error(new Error("Execution timed out."));
-        }, deadline - Date.now());
-      },
       async pull(controller) {
         let next;
         try {

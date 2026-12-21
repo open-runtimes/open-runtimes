@@ -243,14 +243,29 @@ async def action(logger, request: web_request.Request):
         logger.override_native_logs()
         try:
             if safeTimeout is not None:
+                # The timeout applies until the stream starts; a started stream runs on
+                started = asyncio.Event()
+                task = asyncio.ensure_future(
+                    write(request, resp, output["stream"], started)
+                )
+                waiter = asyncio.ensure_future(started.wait())
                 try:
-                    await asyncio.wait_for(
-                        write(request, resp, output["stream"]),
-                        timeout=deadline - time.monotonic(),
+                    await asyncio.wait(
+                        [task, waiter],
+                        timeout=max(deadline - time.monotonic(), 0),
+                        return_when=asyncio.FIRST_COMPLETED,
                     )
+                    if not started.is_set() and not task.done():
+                        raise asyncio.TimeoutError
+                    await task
                 except asyncio.TimeoutError:
                     context.error("Execution timed out.")
                     failed = True
+                finally:
+                    waiter.cancel()
+                    # A timed out or cancelled request must not leave the stream writing
+                    if not task.done():
+                        task.cancel()
             else:
                 await write(request, resp, output["stream"])
         except Exception as e:
@@ -283,12 +298,14 @@ async def action(logger, request: web_request.Request):
     return resp
 
 
-async def write(request, resp, source):
+async def write(request, resp, source, started=None):
     if not hasattr(source, "__aiter__"):
         source = pull(source)
 
     try:
         async for chunk in source:
+            if started is not None:
+                started.set()
             try:
                 # Committed on the first chunk, so a source that fails before it still gets an error response
                 await resp.prepare(request)

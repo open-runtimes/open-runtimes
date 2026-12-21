@@ -213,7 +213,6 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
             if ($safeTimeout !== null) {
                 $executed = false;
                 $failure = null;
-                $deadline = \microtime(true) + $safeTimeout;
                 Swoole\Coroutine\batch([
                     function () use ($execute, &$executed, &$failure) {
                         // An exception leaving a batch() coroutine is fatal for the worker.
@@ -283,14 +282,12 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         $res->status($output['statusCode']);
 
         $completed = false;
-        $finished = false;
-        $timedOut = false;
-        $write = function () use (&$output, $res, $logger, $context, &$completed, &$finished, &$timedOut) {
+        $write = function () use (&$output, $res, $logger, $context, &$completed) {
             $logger->overrideNativeLogs();
             try {
                 foreach ($output['stream'] as $chunk) {
                     // Swoole rejects an empty write.
-                    if ($timedOut || ($chunk !== '' && !$res->write($chunk))) {
+                    if ($chunk !== '' && !$res->write($chunk)) {
                         return;
                     }
                 }
@@ -302,21 +299,11 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
                 // Releasing an unfinished generator runs its finally blocks.
                 $output = null;
                 $logger->revertNativeLogs();
-                $finished = true;
             }
         };
 
-        if ($safeTimeout !== null) {
-            // batch() ignores a timeout of 0 or less.
-            Swoole\Coroutine\batch([$write], \max($deadline - \microtime(true), 0.001));
-        } else {
-            \call_user_func($write);
-        }
-
-        if (!$finished) {
-            $timedOut = true;
-            $context->error('Execution timed out.');
-        }
+        // The timeout applies until the stream starts; a started stream runs on.
+        \call_user_func($write);
 
         $logger->end();
 

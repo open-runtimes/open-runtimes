@@ -269,37 +269,16 @@ func action(logger: RuntimeLogger, req: Request) async throws -> Response {
                     }
                 }
 
+                // The timeout applies until the stream starts; a started stream runs on
                 Task {
                     do {
-                        let timedOut = try await withThrowingTaskGroup(of: Bool.self) { group in
-                            group.addTask {
-                                var chunk = first
-                                while let data = chunk {
-                                    try Task.checkCancellation()
-                                    guard await write(data) else {
-                                        break
-                                    }
-                                    // swiftformat:disable:next hoistAwait, hoistTry
-                                    chunk = try await annotateError(try await stream())
-                                }
-                                return false
+                        var chunk = first
+                        while let data = chunk {
+                            guard await write(data) else {
+                                break
                             }
-                            if let deadline {
-                                group.addTask {
-                                    let interval = max(0, deadline.timeIntervalSinceNow)
-                                    try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
-                                    return true
-                                }
-                            }
-
-                            let timedOut = try await group.next()!
-
-                            group.cancelAll()
-
-                            return timedOut
-                        }
-                        if timedOut {
-                            context.error("Execution timed out.")
+                            // swiftformat:disable:next hoistAwait, hoistTry
+                            chunk = try await annotateError(try await stream())
                         }
                     } catch {
                         context.error(error)

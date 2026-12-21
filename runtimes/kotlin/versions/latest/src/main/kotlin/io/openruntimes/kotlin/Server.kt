@@ -32,22 +32,22 @@ val gson: Gson = GsonBuilder().serializeNulls().create()
 val gsonInternal: Gson = GsonBuilder().serializeNulls().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create()
 
 suspend fun main() {
-    println("HTTP server successfully started!")
-
     val app =
         Javalin
             .create { config ->
                 config.maxRequestSize = 20L * 1024 * 1024
-            }.start(3000)
-            .get("/*") { runBlocking { execute(it) } }
+            }.get("/*") { runBlocking { execute(it) } }
             .post("/*") { runBlocking { execute(it) } }
             .put("/*") { runBlocking { execute(it) } }
             .delete("/*") { runBlocking { execute(it) } }
             .patch("/*") { runBlocking { execute(it) } }
             .options("/*") { runBlocking { execute(it) } }
             .head("/*") { runBlocking { execute(it) } }
+            .start(3000)
     app.jettyServer()!!.server().stopTimeout = 30_000
     Runtime.getRuntime().addShutdownHook(Thread { app.stop() })
+
+    println("HTTP server successfully started!")
 }
 
 suspend fun execute(ctx: Context) {
@@ -323,9 +323,9 @@ suspend fun action(
     ctx.header("x-open-runtimes-log-id", logger.id ?: "")
 
     if (source != null) {
-        val remaining = if (safeTimeout > 0) (deadline - System.nanoTime()).nanoseconds else Duration.INFINITE
+        // The timeout applies until the stream starts; a started stream runs on
         ctx.status(output.statusCode)
-        stream(ctx, source, context, logger, remaining)
+        stream(ctx, source, context, logger)
         return
     }
 
@@ -339,32 +339,23 @@ suspend fun stream(
     source: Flow<Any>,
     context: RuntimeContext,
     logger: RuntimeLogger,
-    timeout: Duration,
 ) {
     val out = ctx.res.outputStream
     var failed = false
 
     try {
-        val completed =
-            withTimeoutOrNull(timeout) {
-                source
-                    .catch { e ->
-                        val sw = StringWriter()
-                        val pw = PrintWriter(sw)
-                        e.printStackTrace(pw)
+        source
+            .catch { e ->
+                val sw = StringWriter()
+                val pw = PrintWriter(sw)
+                e.printStackTrace(pw)
 
-                        context.error(sw.toString())
-                        failed = true
-                    }.collect { chunk ->
-                        out.write(if (chunk is ByteArray) chunk else chunk.toString().toByteArray())
-                        out.flush()
-                    }
+                context.error(sw.toString())
+                failed = true
+            }.collect { chunk ->
+                out.write(if (chunk is ByteArray) chunk else chunk.toString().toByteArray())
+                out.flush()
             }
-
-        if (completed == null) {
-            context.error("Execution timed out.")
-            failed = true
-        }
     } catch (e: IOException) {
         // The client disconnected
     }

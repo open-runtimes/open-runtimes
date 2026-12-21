@@ -55,9 +55,16 @@ class Serverless extends Base
 
     public function testEmptyResponse(): void
     {
+        $since = \sprintf('%.6F', \microtime(true));
+
         $response = Client::execute(headers: ['x-action' => 'emptyResponse']);
         self::assertEquals(204, $response['code']);
         self::assertEmpty($response['body']);
+
+        // A server can still fail after the 204 is sent, and only its own log shows it
+        \usleep(500_000);
+        $logs = \shell_exec('docker logs --since ' . \escapeshellarg($since) . ' open-runtimes-test-serve 2>&1') ?? '';
+        self::assertStringNotContainsStringIgnoringCase('unhandled exception', $logs);
     }
 
     public function testNoResponse(): void
@@ -544,12 +551,13 @@ class Serverless extends Base
     public function testStreamTimeout(): void
     {
         $start = \microtime(true);
-        $response = Client::execute(headers: ['x-action' => 'streamTimeout', 'x-open-runtimes-timeout' => '2'], timeout: 10, bodyCallback: fn () => null);
+        $response = Client::execute(headers: ['x-action' => 'streamTimeout', 'x-open-runtimes-timeout' => '2'], timeout: 15, bodyCallback: fn () => null);
 
+        // The timeout applies until the stream starts; a started stream runs on
         self::assertEquals(200, $response['code']);
-        self::assertEquals("first\n", $response['body']);
-        self::assertLessThan(2.5, \microtime(true) - $start);
-        self::assertEquals(1, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
+        self::assertEquals("first\nsecond\n", $response['body']);
+        self::assertGreaterThan(5, \microtime(true) - $start);
+        self::assertEquals(0, \substr_count(Client::getErrors($response['headers']['x-open-runtimes-log-id']), 'Execution timed out.'));
     }
 
     public function testStreamEmpty(): void
@@ -783,6 +791,82 @@ class Serverless extends Base
         $msg = "HTTP server successfully started!";
         $response = \shell_exec('docker logs open-runtimes-test-serve');
         self::assertStringContainsString($msg, $response);
+    }
+
+    /**
+     * The start message feeds the `startup` timing, so it must come once the
+     * server accepts connections. Probes port 3000 the moment it is printed.
+     */
+    protected function assertStartMessageAfterListen(): void
+    {
+        $image = \trim(\shell_exec("docker inspect --format='{{.Image}}' open-runtimes-test-serve") ?? '');
+        self::assertNotEmpty($image);
+        $container = 'open-runtimes-test-start-message';
+        $probe = 'bash helpers/server.sh 2>&1 | while IFS= read -r line; do echo "$line"; case "$line" in *"HTTP server successfully started"*) if (exec 3<>/dev/tcp/127.0.0.1/3000) 2>/dev/null; then echo START_PORT_OPEN; else echo START_PORT_CLOSED; fi ;; esac; done';
+        try {
+            \exec('docker create --name ' . \escapeshellarg($container)
+                . ' --entrypoint bash -e OPEN_RUNTIMES_CODE_PATH=/mnt/function -e OPEN_RUNTIMES_SECRET=test-secret-key '
+                . \escapeshellarg($image) . ' -c '
+                . \escapeshellarg('mkdir -p /mnt/telemetry && exec bash helpers/start.sh ' . \escapeshellarg($probe)) . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, \implode("\n", $output));
+            \exec('docker cp open-runtimes-test-serve:/usr/local/server/src/function - | docker cp - ' . \escapeshellarg($container . ':/mnt')
+                . ' && docker start ' . \escapeshellarg($container) . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, \implode("\n", $output));
+
+            $logs = '';
+            for ($attempt = 0; $attempt < 60; $attempt++) {
+                $logs = \shell_exec('docker logs ' . \escapeshellarg($container) . ' 2>&1') ?? '';
+                if (\str_contains($logs, 'START_PORT_')) {
+                    break;
+                }
+                \sleep(1);
+            }
+            self::assertStringContainsString('START_PORT_OPEN', $logs, $logs);
+        } finally {
+            \shell_exec('docker rm -f ' . \escapeshellarg($container) . ' 2>&1');
+        }
+    }
+
+    /**
+     * The JIT default comes from hooks/server.sh, which skips it when
+     * JAVA_TOOL_OPTIONS sets a Tiered option.
+     */
+    protected function assertJitDefault(): void
+    {
+        $command = fn (string $container): string => (string) \shell_exec('docker exec ' . \escapeshellarg($container)
+            . ' sh -c ' . \escapeshellarg('for p in /proc/[0-9]*; do tr "\\0" " " < "$p/cmdline"; echo; done 2>/dev/null | grep -- "^java .*-jar src/function"'));
+
+        self::assertStringContainsString('-XX:TieredStopAtLevel=1 -jar', $command('open-runtimes-test-serve'));
+
+        $image = \trim(\shell_exec("docker inspect --format='{{.Image}}' open-runtimes-test-serve") ?? '');
+        self::assertNotEmpty($image);
+        $container = 'open-runtimes-test-jit';
+        foreach (['-XX:TieredStopAtLevel=4' => false, '-Dapp.mode=Tiered' => true] as $options => $default) {
+            try {
+                \exec('docker create --name ' . \escapeshellarg($container)
+                    . ' --entrypoint bash -e OPEN_RUNTIMES_CODE_PATH=/mnt/function -e OPEN_RUNTIMES_SECRET=test-secret-key -e ' . \escapeshellarg('JAVA_TOOL_OPTIONS=' . $options) . ' '
+                    . \escapeshellarg($image) . ' -c '
+                    . \escapeshellarg('mkdir -p /mnt/telemetry && exec bash helpers/start.sh "bash helpers/server.sh"') . ' 2>&1', $output, $code);
+                self::assertSame(0, $code, \implode("\n", $output));
+                \exec('docker cp open-runtimes-test-serve:/usr/local/server/src/function - | docker cp - ' . \escapeshellarg($container . ':/mnt')
+                    . ' && docker start ' . \escapeshellarg($container) . ' 2>&1', $output, $code);
+                self::assertSame(0, $code, \implode("\n", $output));
+
+                $running = '';
+                for ($attempt = 0; $attempt < 60 && $running === ''; $attempt++) {
+                    \sleep(1);
+                    $running = \trim($command($container));
+                }
+                self::assertNotSame('', $running, 'Server did not start with ' . $options);
+                if ($default) {
+                    self::assertStringContainsString('-XX:TieredStopAtLevel=1', $running, $options);
+                } else {
+                    self::assertStringNotContainsString('-XX:TieredStopAtLevel=1', $running, $options);
+                }
+            } finally {
+                \shell_exec('docker rm -f ' . \escapeshellarg($container) . ' 2>&1');
+            }
+        }
     }
 
     function testSystemCommands(): void
