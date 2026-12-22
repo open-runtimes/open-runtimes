@@ -28,6 +28,10 @@ jobs:
           bun-version: latest
       - name: Check docker-bake.json is up to date
         run: bun ./ci/bake.ts --check
+      - name: Check runtime lifecycle fields
+        run: bun ./ci/lifecycle.ts check
+      - name: Test CI scripts
+        run: bun test ./ci
       - name: Prepare
         id: prepare
         env:
