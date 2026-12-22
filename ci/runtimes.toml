@@ -184,7 +184,7 @@ test = "XStatic.php"
 
 [astro]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/astro/env.sh && npm install && npm run build && bash /usr/local/server/helpers/astro/bundle.sh", start = "bash helpers/astro/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -193,7 +193,7 @@ output = "./dist"
 
 [sveltekit]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/sveltekit/env.sh && npm install && npm run build && bash /usr/local/server/helpers/sveltekit/bundle.sh", start = "bash helpers/sveltekit/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -202,7 +202,7 @@ output = "./build"
 
 [next-js]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -211,7 +211,7 @@ output = "./.next"
 
 [next-js-turbopack]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -220,7 +220,7 @@ output = "./.next"
 
 [nuxt]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/nuxt/env.sh && npm install && npm run build && bash /usr/local/server/helpers/nuxt/bundle.sh", start = "bash helpers/nuxt/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -229,7 +229,7 @@ output = "./.output"
 
 [tanstack_start_nitro_v2]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -238,7 +238,7 @@ output = "./.output"
 
 [tanstack_start_nitro_v3]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -247,7 +247,7 @@ output = "./.output"
 
 [tanstack_start_nitro_listener]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -256,7 +256,7 @@ output = "./.output"
 
 [tanstack_start_native]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -265,7 +265,7 @@ output = "./dist"
 
 [remix]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/remix/env.sh && npm install && npm run build && bash /usr/local/server/helpers/remix/bundle.sh", start = "bash helpers/remix/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -275,7 +275,7 @@ output = "./build"
 [express]
 report_size = false
 drain = true
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 entry = "server.js"
 commands = { install = "npm install", start = "bash helpers/express/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
@@ -285,7 +285,7 @@ test = "SSR/Express.php"
 [nestjs]
 report_size = false
 drain = true
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 entry = "dist/main.js"
 commands = { install = "npm install && npm run build", start = "bash helpers/nestjs/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
@@ -314,7 +314,7 @@ test = "SSR/Django.php"
 
 [angular]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/angular/env.sh && npm install && npm run build && bash /usr/local/server/helpers/angular/bundle.sh", start = "bash helpers/angular/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
@@ -323,7 +323,7 @@ output = "./dist/angular"
 
 [analog]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/analog/env.sh && npm install && npm run build && bash /usr/local/server/helpers/analog/bundle.sh", start = "bash helpers/analog/server.sh" }
 formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
