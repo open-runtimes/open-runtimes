@@ -9,9 +9,10 @@
 // Options: --max-prs <n> (sync, default 5), --today <YYYY-MM-DD>.
 //
 // `sync` runs in .github/workflows/runtime-lifecycle.yml. It updates the EOL
-// issue with GH_TOKEN, and opens pull requests only when PR_TOKEN is set: PRs
-// opened with the workflow's GITHUB_TOKEN don't trigger CI, so PR_TOKEN is a
-// GitHub App token and the run is report-only without one.
+// issue with GH_TOKEN, and opens pull requests only when PR_TOKEN is set. PR_TOKEN
+// is a GitHub App token, or GITHUB_TOKEN with DISPATCH_TESTS=true: pushes by
+// GITHUB_TOKEN start no pull_request run, so each pushed branch gets a
+// workflow_dispatch of the test workflow instead.
 //
 // Every fetch fails the run on a non-200 response or an unexpected schema,
 // before anything is written; so does a build version upstream doesn't list.
@@ -239,6 +240,7 @@ async function main(): Promise<void> {
 
     const issueToken = process.env.GH_TOKEN;
     const prToken = process.env.PR_TOKEN;
+    const dispatchTests = process.env.DISPATCH_TESTS === 'true';
     let prs: PullRequest[] | null = null;
     try {
         prs = openPullRequests(repoRoot, issueToken);
@@ -291,7 +293,7 @@ async function main(): Promise<void> {
                                 ...lines,
                             ].join('\n'),
                             draft: false,
-                        }),
+                        }, dispatchTests),
                     );
                 }
                 for (const proposal of result.proposals.slice(0, maxPrs)) {
@@ -305,7 +307,7 @@ async function main(): Promise<void> {
                             title: title(proposal),
                             body: body(proposal, policies[runtime].source, `<!-- runtime-lifecycle:release:${runtime}-${key} -->`),
                             draft: proposal.todos.length > 0,
-                        }),
+                        }, dispatchTests),
                     );
                 }
             } finally {
@@ -322,7 +324,7 @@ async function main(): Promise<void> {
         const issue = outcomes.get('issue');
         markdown += `\nEOL issue: ${issue?.action} ${issue?.url ?? ''}\n`;
         if (!prToken) {
-            markdown += '\n**Report-only:** no `PR_TOKEN`. Set the `RUNTIME_LIFECYCLE_APP_CLIENT_ID` variable and `RUNTIME_LIFECYCLE_APP_PRIVATE_KEY` secret to open pull requests.\n';
+            markdown += '\n**Report-only:** no `PR_TOKEN`, so no pull requests were opened.\n';
         }
     }
     summary(markdown);

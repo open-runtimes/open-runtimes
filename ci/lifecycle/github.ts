@@ -50,6 +50,7 @@ export function upsertPullRequest(
     commitMessage: string,
     fingerprint: string,
     pr: { title: string; body: string; draft: boolean },
+    dispatchTests = false,
 ): Outcome {
     const existing = pullRequestFor(cwd, branch, token);
     if (existing && existing.state === 'CLOSED') {
@@ -77,6 +78,10 @@ export function upsertPullRequest(
         run(['git', 'add', '-A'], { cwd });
         run(['git', '-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`, 'commit', '--quiet', '-m', `${commitMessage}\n\n${trailer}`], { cwd });
         run(['git', 'push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${branch}`], { cwd });
+        // A push by GITHUB_TOKEN starts no pull_request run, so start the tests on the branch.
+        if (dispatchTests) {
+            run(['gh', 'workflow', 'run', 'test.yaml', '--ref', branch], { cwd, token });
+        }
     }
     const changed = !same;
 
