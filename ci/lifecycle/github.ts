@@ -16,8 +16,9 @@ export function run(cmd: string[], options: { cwd: string; token?: string; allow
     return result.exitCode === 0 ? result.stdout.toString() : '';
 }
 
-export function succeeds(cmd: string[], cwd: string): boolean {
-    return Bun.spawnSync(cmd, { cwd, stdout: 'ignore', stderr: 'ignore' }).exitCode === 0;
+export function succeeds(cmd: string[], cwd: string, token?: string): boolean {
+    const env = token ? { ...process.env, GH_TOKEN: token } : process.env;
+    return Bun.spawnSync(cmd, { cwd, env, stdout: 'ignore', stderr: 'ignore' }).exitCode === 0;
 }
 
 export interface PullRequest {
@@ -78,10 +79,6 @@ export function upsertPullRequest(
         run(['git', 'add', '-A'], { cwd });
         run(['git', '-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`, 'commit', '--quiet', '-m', `${commitMessage}\n\n${trailer}`], { cwd });
         run(['git', 'push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${branch}`], { cwd });
-        // A push by GITHUB_TOKEN starts no pull_request run, so start the tests on the branch.
-        if (dispatchTests) {
-            run(['gh', 'workflow', 'run', 'test.yaml', '--ref', branch], { cwd, token });
-        }
     }
     const changed = !same;
 
@@ -91,7 +88,13 @@ export function upsertPullRequest(
             args.push('--draft');
         }
         const url = run(args, { cwd, token, input: pr.body }).trim();
+        if (dispatchTests) {
+            startTests(cwd, token, branch);
+        }
         return { action: 'opened', url };
+    }
+    if (changed && dispatchTests) {
+        startTests(cwd, token, branch);
     }
 
     run(['gh', 'pr', 'edit', String(existing.number), '--title', pr.title, '--body-file', '-'], { cwd, token, input: pr.body });
@@ -99,6 +102,31 @@ export function upsertPullRequest(
         run(['gh', 'pr', 'ready', String(existing.number), ...(pr.draft ? ['--undo'] : [])], { cwd, token });
     }
     return { action: changed ? 'updated' : 'unchanged', url: existing.url };
+}
+
+// A pull request opened or pushed with GITHUB_TOKEN gets a pull_request run
+// held for approval ("action_required"). Approving it runs the tests as part of
+// the pull request, where reviewers see the checks. When no held run shows up,
+// or approving it is refused, the tests are dispatched on the branch instead:
+// those checks land on the commit but aren't linked to the pull request.
+function startTests(cwd: string, token: string, branch: string): void {
+    const sha = run(['git', 'rev-parse', 'HEAD'], { cwd }).trim();
+    for (let attempt = 0; attempt < 12; attempt++) {
+        const held: number[] = JSON.parse(
+            run(['gh', 'api', `repos/{owner}/{repo}/actions/runs?event=pull_request&head_sha=${sha}`, '--jq', '[.workflow_runs[] | select(.conclusion == "action_required") | .id]'], { cwd, token }) || '[]',
+        );
+        if (held.length > 0) {
+            if (held.every((id) => succeeds(['gh', 'api', '--method', 'POST', `repos/{owner}/{repo}/actions/runs/${id}/approve`], cwd, token))) {
+                console.log(`Approved the held test run for ${branch}.`);
+                return;
+            }
+            console.log(`Approving the held test run for ${branch} was refused.`);
+            break;
+        }
+        Bun.sleepSync(5000);
+    }
+    console.log(`No test run to approve for ${branch}; dispatching the test workflow on the branch.`);
+    run(['gh', 'workflow', 'run', 'test.yaml', '--ref', branch], { cwd, token });
 }
 
 export function ensureLabel(cwd: string, token: string): void {

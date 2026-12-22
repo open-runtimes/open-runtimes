@@ -23,6 +23,10 @@ import { dirname, join } from 'path';
 import type { BuildConfig } from './types';
 import { ensureLabel, openPullRequests, previousIssueBody, run, upsertIssue, upsertPullRequest, type Outcome, type PullRequest } from './lifecycle/github';
 import { candidates, daysUntil, eolRows, newestKey, proposedBy, statusOf, type Candidate, type EolRow, type Upstream } from './lifecycle/plan';
+
+function relative(days: number): string {
+    return days < 0 ? `${-days} days ago` : days === 0 ? 'today' : `in ${days} days`;
+}
 import { policies } from './lifecycle/policy';
 import { apply, body, branchFor, prepare, title, type Proposal } from './lifecycle/propose';
 import { formatEol, setEol, type Eol } from './lifecycle/toml';
@@ -152,8 +156,8 @@ function report(data: Record<string, any>, upstream: Upstream, result: Plan, out
         const rows = result.rows.filter((row) => statusOf(row.eol, today) === status);
         out.push(`### ${heading} (${rows.length})`, '');
         if (rows.length > 0) {
-            out.push('| Runtime | Version | EOL | Days |', '|---|---|---|---|');
-            rows.forEach((row) => out.push(`| ${row.runtime} | ${row.version} | ${row.eol} | ${daysUntil(row.eol as string, today)} |`));
+            out.push('| Runtime | Version | EOL | When |', '|---|---|---|---|');
+            rows.forEach((row) => out.push(`| ${row.runtime} | ${row.version} | ${row.eol} | ${relative(daysUntil(row.eol as string, today))} |`));
             out.push('');
         }
     }
@@ -200,7 +204,8 @@ function issueBody(rows: EolRow[]): { body: string; state: { past: string[]; nea
     const near = pick('near');
     const state = { past: past.map((r) => `${r.runtime}-${r.version}`), near: near.map((r) => `${r.runtime}-${r.version}`) };
     const table = (list: EolRow[]) =>
-        list.length === 0 ? ['None.'] : ['| Runtime | Version | EOL | Days |', '|---|---|---|---|', ...list.map((r) => `| ${r.runtime} | ${r.version} | ${r.eol} | ${daysUntil(r.eol as string, today)} |`)];
+        // No day counts: the body would change every day and be rewritten on every run.
+        list.length === 0 ? ['None.'] : ['| Runtime | Version | EOL |', '|---|---|---|', ...list.map((r) => `| ${r.runtime} | ${r.version} | ${r.eol} |`)];
     const body = [
         ISSUE_MARKER,
         `<!-- runtime-lifecycle:state ${JSON.stringify(state)} -->`,
