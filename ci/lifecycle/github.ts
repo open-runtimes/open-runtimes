@@ -95,6 +95,9 @@ export function upsertPullRequest(
     }
     if (changed && dispatchTests) {
         startTests(cwd, token, branch);
+    } else if (dispatchTests && approveHeldRuns(cwd, token, run(['git', 'rev-parse', `origin/${branch}`], { cwd }).trim(), 1) === 'approved') {
+        // A run left on hold by an earlier sync that failed after its push.
+        console.log(`Approved a held test run left on ${branch}.`);
     }
 
     run(['gh', 'pr', 'edit', String(existing.number), '--title', pr.title, '--body-file', '-'], { cwd, token, input: pr.body });
@@ -106,26 +109,32 @@ export function upsertPullRequest(
 
 // A pull request opened or pushed with GITHUB_TOKEN gets a pull_request run
 // held for approval ("action_required"). Approving it runs the tests as part of
-// the pull request, where reviewers see the checks. When no held run shows up,
-// or approving it is refused, the tests are dispatched on the branch instead:
-// those checks land on the commit but aren't linked to the pull request.
-function startTests(cwd: string, token: string, branch: string): void {
-    const sha = run(['git', 'rev-parse', 'HEAD'], { cwd }).trim();
-    for (let attempt = 0; attempt < 12; attempt++) {
+// the pull request, where reviewers see the checks.
+function approveHeldRuns(cwd: string, token: string, sha: string, attempts: number): 'approved' | 'none' | 'refused' {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        if (attempt > 0) {
+            Bun.sleepSync(5000);
+        }
         const held: number[] = JSON.parse(
             run(['gh', 'api', `repos/{owner}/{repo}/actions/runs?event=pull_request&head_sha=${sha}`, '--jq', '[.workflow_runs[] | select(.conclusion == "action_required") | .id]'], { cwd, token }) || '[]',
         );
         if (held.length > 0) {
-            if (held.every((id) => succeeds(['gh', 'api', '--method', 'POST', `repos/{owner}/{repo}/actions/runs/${id}/approve`], cwd, token))) {
-                console.log(`Approved the held test run for ${branch}.`);
-                return;
-            }
-            console.log(`Approving the held test run for ${branch} was refused.`);
-            break;
+            return held.every((id) => succeeds(['gh', 'api', '--method', 'POST', `repos/{owner}/{repo}/actions/runs/${id}/approve`], cwd, token)) ? 'approved' : 'refused';
         }
-        Bun.sleepSync(5000);
     }
-    console.log(`No test run to approve for ${branch}; dispatching the test workflow on the branch.`);
+    return 'none';
+}
+
+// After a push: approve the held run, or, when none shows up or approving is
+// refused, dispatch the tests on the branch. Those checks land on the commit
+// but aren't linked to the pull request.
+function startTests(cwd: string, token: string, branch: string): void {
+    const result = approveHeldRuns(cwd, token, run(['git', 'rev-parse', 'HEAD'], { cwd }).trim(), 12);
+    if (result === 'approved') {
+        console.log(`Approved the held test run for ${branch}.`);
+        return;
+    }
+    console.log(`${result === 'refused' ? 'Approving the held test run was refused' : 'No held test run'} for ${branch}; dispatching the test workflow on the branch.`);
     run(['gh', 'workflow', 'run', 'test.yaml', '--ref', branch], { cwd, token });
 }
 
