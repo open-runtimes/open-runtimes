@@ -37,6 +37,9 @@ export interface Policy {
     // Build args copied from the newest entry that can't be assumed to carry
     // over to a new line; a proposal that has one opens as a draft
     reviewArgs?: string[];
+    // What a new line of this runtime usually needs by hand; a proposal with
+    // one opens as a draft
+    reviewNotes?: (key: string) => string[];
     // Build args that are set from the new line itself
     lineArgs?: (cycle: Cycle) => Record<string, string>;
     // Per-version overlay directories (runtimes/<dir>/versions/<key>,
@@ -132,6 +135,10 @@ export const policies: Record<string, Policy> = {
         track: 'all',
         base: 'registry',
         reviewArgs: ['PHP_SWOOLE_VERSION'],
+        // PHP 8.5 made OPcache built in, so `docker-php-ext-install opcache` fails there
+        reviewNotes: (key) => [
+            `\`runtimes/php/Dockerfile\` and \`runtimes/php/build.dockerfile\` compile extensions (opcache, sockets, Swoole) for every version; check they build on php ${key} and branch on the version where they don't.`,
+        ],
     },
     swift: {
         source: 'swift.org releases.json',

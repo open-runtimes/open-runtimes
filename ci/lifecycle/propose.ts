@@ -65,6 +65,7 @@ export async function prepare(repoRoot: string, data: Record<string, any>, candi
             todos.push(`\`${arg} = "${args[arg]}"\` is copied from ${runtime} ${from}; confirm it supports ${runtime} ${key}.`);
         }
     }
+    todos.push(...(policy.reviewNotes?.(key) ?? []));
 
     const entry: BuildVersion & { eol: Eol } = { base, eol: eolFor(runtime, key, base, policy, upstream) };
     if (newest.build_base) {
