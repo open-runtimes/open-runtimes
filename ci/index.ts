@@ -134,8 +134,12 @@ function changedRuntimeEntries(): string[] | null {
     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
         .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
 
-    // A removed entry, or a top-level key that isn't a runtime, can affect anything.
-    if (keys.some((key) => after[key] === undefined || typeof after[key] !== 'object')) {
+    // A runtime entry is a table with a test class. A removed entry, or a
+    // changed top-level key that isn't a runtime before and after, can affect anything.
+    const isRuntime = (value: unknown): boolean =>
+        typeof value === 'object' && value !== null && typeof (value as { test?: unknown }).test === 'string';
+    if (keys.some((key) => !isRuntime(after[key]) || (before[key] !== undefined && !isRuntime(before[key])))) {
+        console.log(`${TOML} changes more than runtime entries (${keys.join(', ')}); testing everything.`);
         return null;
     }
     console.log(`${TOML} changes only: ${keys.join(', ') || 'none'}.`);
