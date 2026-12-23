@@ -7,7 +7,7 @@ Runtime images for serverless functions and SSR sites, published as `openruntime
 - `ci/runtimes.toml`: each runtime's test config, its test `versions` list, and `[<runtime>.build.versions]`, one entry per published image (`base`, `args`, `eol`, ...).
 - `ci/bake.ts`: generates `docker-bake.json` from the build tables. `docker-bake.json` is committed; never edit it by hand.
 - `ci/test.ts`: builds and tests one runtime (`bun ci/test.ts node-25`, `bun ci/test.ts next-js`).
-- `ci/index.ts`: builds the CI matrix from the changed files. A change under `ci/`, `.github/`, `helpers/` or `docker/` tests every runtime.
+- `ci/index.ts`: builds the CI matrix from the changed files. A change that only edits entries in `ci/runtimes.toml` (with `docker-bake.json` and per-version overlays) tests the runtimes whose entries changed, plus the ones that run on them, such as the Node frameworks. Docs, `*.md` at the root, `.claude/`, the lifecycle tooling (`ci/lifecycle*`, `runtime-lifecycle.yml`), `publish.yaml`, `renovate.json`, `LICENSE` and `.gitignore` test no runtime. Any other change under `ci/`, `.github/`, `helpers/` or `docker/` tests every runtime.
 - `ci/lifecycle.ts` and `ci/lifecycle/`: the runtime lifecycle, described below.
 - `runtimes/<runtime>/versions/<version>/`, `tests/resources/functions/<runtime>/<version>/`: per-version overlays.
 - `docs/add-version.md`, `docs/add-runtime.md`, `docs/testing.md`: the step-by-step guides.
@@ -66,4 +66,4 @@ The workflow pushes and opens PRs with `GITHUB_TOKEN`, and approves the PR's hel
 ## CI notes
 
 - Docker Hub rate limits (`invalid response status 429`) fail random runtime jobs. Rerun the failed jobs before investigating.
-- A PR touching `ci/runtimes.toml` runs the whole matrix of about 135 jobs.
+- A PR that changes CI scripts, `.github/`, `helpers/` or `docker/` runs the whole matrix of about 135 jobs. A lifecycle PR that adds one version runs only that runtime's jobs.
