@@ -6,10 +6,22 @@ import { runtimes, generateRuntimeObject, type Entry } from './common';
 
 let perRuntime = true;
 const matrix: Entry[] = [];
-const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ');
+const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ').filter(Boolean);
 const folders = getFolders(files);
 
-for (const file of files) {
+// A change that only edits runtime entries in ci/runtimes.toml, with the
+// regenerated docker-bake.json and per-version overlays, tests the runtimes
+// whose entries changed (and what runs on them), not every runtime.
+const TOML = 'ci/runtimes.toml';
+const changedEntries = files.includes(TOML)
+    && files.every((file) => file === TOML || file === 'docker-bake.json' || file.startsWith('runtimes/') || file.startsWith('tests/resources/functions/'))
+    ? changedRuntimeEntries()
+    : null;
+if (changedEntries !== null) {
+    folders.push(...getFolders(files.filter((file) => file !== TOML && file !== 'docker-bake.json')), ...changedEntries);
+}
+
+for (const file of changedEntries !== null ? [] : files) {
     if (file.startsWith("runtimes/")) {
         continue;
     } else if (file.startsWith("tests/resources/functions/")) {
@@ -33,7 +45,7 @@ if (['tests/Base.php', 'tests/CSR.php', 'tests/SSR.php', 'tests/Serverless.php',
 }
 
 // Test all in case of CI or Test file changes
-if (isGlobal) {
+if (isGlobal && changedEntries === null) {
     perRuntime = false;
 }
 
@@ -94,4 +106,29 @@ function getFolders(changes: string[]): string[] {
     });
 
     return Array.from(folders) as string[];
+}
+
+// The top-level runtimes.toml entries that differ from the base branch, or
+// null when anything else changed (or the base can't be read), which tests
+// everything.
+function changedRuntimeEntries(): string[] | null {
+    const base = process.env.BASE_REF || 'main';
+    const mergeBase = Bun.spawnSync(['git', 'merge-base', 'HEAD', `origin/${base}`]);
+    const show = mergeBase.exitCode === 0 ? Bun.spawnSync(['git', 'show', `${mergeBase.stdout.toString().trim()}:${TOML}`]) : null;
+    if (!show || show.exitCode !== 0) {
+        console.log(`Can't read ${TOML} at the base of origin/${base}; testing everything.`);
+        return null;
+    }
+
+    const before = Bun.TOML.parse(show.stdout.toString()) as Record<string, unknown>;
+    const after = runtimes as unknown as Record<string, unknown>;
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+        .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+
+    // A removed entry, or a top-level key that isn't a runtime, can affect anything.
+    if (keys.some((key) => after[key] === undefined || typeof after[key] !== 'object')) {
+        return null;
+    }
+    console.log(`${TOML} changes only: ${keys.join(', ') || 'none'}.`);
+    return keys;
 }

@@ -40,6 +40,7 @@ jobs:
         id: prepare
         env:
           ALL_CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          BASE_REF: ${{ github.base_ref }}
         run: bun ./ci/index.ts
 
   shell-format-check:
