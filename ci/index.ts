@@ -6,7 +6,16 @@ import { runtimes, generateRuntimeObject, type Entry } from './common';
 
 let perRuntime = true;
 const matrix: Entry[] = [];
-const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ').filter(Boolean);
+// Files that change neither an image nor a test: docs, agent instructions, and
+// the CI tooling that doesn't build or test runtimes (its own tests run in the
+// prepare job). A change made only of these tests no runtime.
+const IGNORED_PREFIXES = ['docs/', '.claude/', 'ci/lifecycle'];
+const IGNORED_FILES = ['.github/workflows/runtime-lifecycle.yml', '.github/workflows/publish.yaml', 'renovate.json', 'LICENSE', '.gitignore'];
+const ignored = (file: string): boolean =>
+    IGNORED_PREFIXES.some((prefix) => file.startsWith(prefix))
+    || IGNORED_FILES.includes(file)
+    || (!file.includes('/') && file.endsWith('.md'));
+const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ').filter((file) => file !== '' && !ignored(file));
 const folders = getFolders(files);
 
 // A change that only edits runtime entries in ci/runtimes.toml, with the

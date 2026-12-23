@@ -80,6 +80,8 @@ jobs:
 
   open-runtimes:
     needs: prepare
+    # A change that touches no runtime (docs, lifecycle tooling) has an empty matrix.
+    if: needs.prepare.outputs.matrix != '{"include":[]}'
     name: ${{ matrix.ID }}
     runs-on: ubuntu-latest
     permissions:
