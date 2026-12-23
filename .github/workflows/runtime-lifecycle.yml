@@ -1,0 +1,72 @@
+name: Runtime lifecycle
+
+# New upstream release lines become pull requests, and the `eol` field of
+# every build version in ci/runtimes.toml follows upstream. See ci/lifecycle.ts.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only: open no pull requests and leave the EOL issue alone"
+        type: boolean
+        default: true
+      max_prs:
+        description: "New-version pull requests to open or update per run"
+        type: number
+        default: 5
+
+concurrency:
+  group: runtime-lifecycle
+  cancel-in-progress: false
+
+# Without the GitHub App, GITHUB_TOKEN pushes the branches and opens the pull
+# requests, which needs "Allow GitHub Actions to create and approve pull
+# requests" in the repository settings, and then dispatches the test workflow
+# on each pushed branch: pushes by GITHUB_TOKEN start no pull_request run.
+permissions:
+  actions: write
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      # Pull requests opened with a GitHub App token trigger the test
+      # workflow like any other. Without the app, see the permissions above.
+      - name: Create GitHub App token
+        id: app-token
+        if: vars.RUNTIME_LIFECYCLE_APP_CLIENT_ID != '' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RUNTIME_LIFECYCLE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RUNTIME_LIFECYCLE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token || github.token }}
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - name: Check runtimes.toml
+        run: bun ci/lifecycle.ts check
+      - name: Report
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun ci/lifecycle.ts report
+      - name: Sync
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          DISPATCH_TESTS: ${{ steps.app-token.outputs.token == '' }}
+          MAX_PRS: ${{ inputs.max_prs || 5 }}
+        run: bun ci/lifecycle.ts sync --max-prs "$MAX_PRS"

@@ -1,6 +1,10 @@
 name: "Testing OpenRuntimes"
 
-on: [ pull_request ]
+on:
+  pull_request:
+  # The runtime lifecycle workflow dispatches this on the branches it pushes
+  # when it runs with GITHUB_TOKEN, whose pushes start no pull_request run.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -28,6 +32,10 @@ jobs:
           bun-version: latest
       - name: Check docker-bake.json is up to date
         run: bun ./ci/bake.ts --check
+      - name: Check runtime lifecycle fields
+        run: bun ./ci/lifecycle.ts check
+      - name: Test CI scripts
+        run: bun test ./ci
       - name: Prepare
         id: prepare
         env:
@@ -110,7 +118,7 @@ jobs:
           path: /tmp/startup-metrics.json
           if-no-files-found: ignore
       - name: Report image size
-        if: always() && matrix.REPORT_SIZE
+        if: always() && matrix.REPORT_SIZE && github.event_name == 'pull_request'
         # Fork PRs get a read-only token; posting the comment 403s there and
         # must not mask the test result.
         continue-on-error: true
@@ -157,7 +165,7 @@ jobs:
   # re-test a subset of runtimes.
   report-startup-time:
     needs: open-runtimes
-    if: always()
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

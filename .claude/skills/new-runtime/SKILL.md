@@ -372,7 +372,7 @@ tools = "{tools_check_command}"
 test = "Serverless/{Language}.php"
 
 [{language}.build.versions]
-"{version}" = { base = "{exact_docker_image_tag}" }
+"{version}" = { base = "{exact_docker_image_tag}", eol = "{upstream_eol_date}" }
 ```
 
 `entry_no_export` is **optional and must be omitted for runtimes that bind the
@@ -383,8 +383,11 @@ instead, so those runtimes deliberately have no `entry_no_export` — follow
 them rather than the template comment. Only declare it, and ship the matching
 `no-export` fixture from 2.8, when the entrypoint is loaded dynamically.
 
-Always pin the most specific base image (patch version + distro). Optional
-per-version keys: `args` (Dockerfile build args), `platforms`, `version_dir`.
+Always pin the most specific base image (patch version + distro). `eol` is
+required: the upstream end-of-life date, or `false` when upstream publishes none.
+Add the runtime's policy to `ci/lifecycle/policy.ts` and write the field with
+`bun ci/lifecycle.ts eol` rather than by hand. Optional per-version keys:
+`args` (Dockerfile build args), `platforms`, `version_dir`.
 Each `[{language}.build.versions]` key publishes `openruntimes/{language}:v5-{version}`.
 
 Then regenerate the bake file:

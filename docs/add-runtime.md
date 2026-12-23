@@ -213,10 +213,14 @@ test = "Serverless/<Name>.php"               # PHPUnit test class (see §6)
 
 ```toml
 [<runtime>.build.versions]
-"1.99" = { base = "rust:1.99.1-alpine3.24" }
+"1.99" = { base = "rust:1.99.1-alpine3.24", eol = "2026-11-12" }
 ```
 
-Always pin the most specific base image (patch version + distro). Optional
+Always pin the most specific base image (patch version + distro). `eol` is the
+upstream end-of-life date of the line, or `false` when upstream publishes none.
+Add a policy for the runtime to `ci/lifecycle/policy.ts` (where its release
+lines and EOL dates come from) and let `bun ci/lifecycle.ts eol` write the
+field; CI runs `bun ci/lifecycle.ts check`. Optional
 per-version keys: `args` (Dockerfile build args), `platforms`, `version_dir`
 (overlay dir override), `build_base` (php only). A `[<runtime>.build]` table can
 set family-wide `platforms`, `image`, or `runtime_dir`.
@@ -230,8 +234,8 @@ Each `[<runtime>.build.versions]` key publishes the image tag
 bun ci/bake.ts
 ```
 
-CI rejects the change if `docker-bake.json` is stale or if the `versions` list
-and the build version list drift apart.
+CI rejects the change if `docker-bake.json` is stale, if the `versions` list
+and the build version list drift apart, or if a build version has no `eol`.
 
 ## 6. Adding tests
 
