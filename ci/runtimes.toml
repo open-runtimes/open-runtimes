@@ -105,7 +105,7 @@ test = "Serverless/Rust.php"
 [php]
 entry = "tests.php"
 entry_no_export = "no-export.php"
-versions = ["8.4", "8.3", "8.2", "8.1", "8.0"]
+versions = ["8.6", "8.4", "8.3", "8.2", "8.1", "8.0"]
 commands = { install = "composer update --no-interaction --ignore-platform-reqs --optimize-autoloader --prefer-dist --no-dev", start = "bash helpers/server.sh" }
 formatter = { prepare = "composer require laravel/pint", check = "./vendor/bin/pint --test", write = "./vendor/bin/pint" }
 tools = "php --version && composer --version"
@@ -455,6 +455,7 @@ image = "python-ml"
 # Swoole 6 removed APIs user code may call (Coroutine\\MySQL/Redis, System::fread/
 # fwrite/fgets, Lock::trylock/lockwait), so existing lines stay on the final
 # Swoole 5.1 release; only 8.4 (already on 6.x) and new lines use Swoole 6.
+"8.6" = { base = "php:8.6.1-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v6.1.10", BUILD_PACKAGES = "linux-headers" }, eol = "2030-12-31" }
 "8.4" = { base = "php:8.4.29-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v6.1.10", BUILD_PACKAGES = "linux-headers" }, eol = "2028-12-31" }
 "8.3" = { base = "php:8.3.38-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" }, eol = "2027-12-31" }
 "8.2" = { base = "php:8.2.37-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" }, eol = "2026-12-31" }
