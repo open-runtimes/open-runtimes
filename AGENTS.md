@@ -59,7 +59,7 @@ The workflow pushes and opens PRs with `GITHUB_TOKEN`, and approves the PR's hel
 
 ### Not handled by the workflow
 
-- **Base-image patch bumps,** such as `python:3.14.10` to `.11`.
+- **Base-image patch bumps,** such as `python:3.14.10` to `.11`. Renovate opens these (`renovate.json`): one PR per base image, changing `ci/runtimes.toml` and `docker-bake.json` together. It never moves a build version to another release line.
 - **Publishing images:** `publish.yaml` runs on a release or a dispatch.
 - **Anything in Appwrite:** the runtime catalog, enabling a version on Cloud, prepulling it, or docs.
 
