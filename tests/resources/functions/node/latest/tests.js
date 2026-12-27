@@ -3,6 +3,9 @@ const crypto = require("crypto");
 const fs = require("fs");
 const { execSync } = require("child_process");
 
+// Executions of nativeLogsOverlap that wait for a second one
+const waiting = [];
+
 module.exports = async (context) => {
 	const action = context.req.headers["x-action"];
 
@@ -226,6 +229,23 @@ When you can have two!
 			context.error(String(new Array(9000).fill("B")));
 
 			return context.res.text("");
+		case "nativeLogsName":
+			return context.res.text(console.log.name);
+		case "nativeLogsOverlap": {
+			// Two executions overlap, and the one named in x-last ends last
+			const resume = waiting.pop();
+			if (resume) {
+				resume();
+			} else {
+				await new Promise((resolve) => waiting.push(resolve));
+			}
+			const order = resume ? "second" : "first";
+			if (order === context.req.headers["x-last"]) {
+				await new Promise((resolve) => setTimeout(resolve, 100));
+				console.log("Late log");
+			}
+			return context.res.text(order);
+		}
 		case "library":
 			const todo = await fetch(
 				`https://dummyjson.com/todos/${context.req.bodyRaw}`,
