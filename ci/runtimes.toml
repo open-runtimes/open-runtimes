@@ -113,7 +113,7 @@ test = "Serverless/PHP.php"
 
 [swift]
 entry = "Tests.swift"
-versions = ["6.2", "5.10", "5.9", "5.8"]
+versions = ["6.4", "6.2", "5.10", "5.9", "5.8"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "rm -rf SwiftFormat && git clone --depth 1 --branch 0.64.0 https://github.com/nicklockwood/SwiftFormat && cd SwiftFormat && swift build -c release && mv /mnt/code/SwiftFormat/.build/release/swiftformat /tmp/swiftformat && cd .. && rm -rf SwiftFormat", check = "/tmp/swiftformat . --lint --swiftversion 5.8", write = "/tmp/swiftformat . --verbose --swiftversion 5.8" }
 tools = "swift --version"
@@ -462,6 +462,7 @@ image = "python-ml"
 "8.0" = { base = "php:8.0.30-cli-alpine3.16", args = { PHP_SWOOLE_VERSION = "v4.7.0" }, eol = "2023-11-26" }
 
 [swift.build.versions]
+"6.4" = { base = "swift:6.4.4-jammy", eol = false }
 "6.2" = { base = "swift:6.2.4-jammy", eol = false }
 "5.10" = { base = "swift:5.10.1-jammy", eol = false }
 "5.9" = { base = "swift:5.9.2-jammy", eol = false }
