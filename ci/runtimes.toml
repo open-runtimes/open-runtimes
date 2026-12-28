@@ -384,7 +384,7 @@ output = "./.next"
 "16.0" = { base = "node:16.20.2-alpine3.18", args = { NPM_VERSION = "9.9.4", PNPM_VERSION = "8.15.9" }, eol = "2023-09-11" }
 
 [deno.build.versions]
-"2.9" = { base = "denoland/deno:alpine-2.9.8", args = { NPM_VERSION = "12.2.1" }, eol = false }
+"2.9" = { base = "denoland/deno:alpine-2.9.10", args = { NPM_VERSION = "12.2.1" }, eol = false }
 "2.6" = { base = "denoland/deno:alpine-2.6.10", args = { NPM_VERSION = "12.2.1" }, eol = "2026-02-25" }
 "2.5" = { base = "denoland/deno:alpine-2.5.7", args = { NPM_VERSION = "12.2.1" }, eol = "2026-04-30" }
 "2.0" = { base = "denoland/deno:alpine-2.0.6", args = { NPM_VERSION = "10.9.9" }, eol = "2024-11-21" }
@@ -395,8 +395,8 @@ output = "./.next"
 "1.21" = { base = "denoland/deno:alpine-1.21.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"], eol = "2024-10-09" }
 
 [python.build.versions]
-"3.15" = { base = "python:3.15.2-alpine3.24", eol = "2031-10-31" }
-"3.14" = { base = "python:3.14.10-alpine3.24", eol = "2030-10-31" }
+"3.15" = { base = "python:3.15.3-alpine3.24", eol = "2031-10-31" }
+"3.14" = { base = "python:3.14.11-alpine3.24", eol = "2030-10-31" }
 "3.13" = { base = "python:3.13.18-alpine3.24", eol = "2029-10-31" }
 "3.12" = { base = "python:3.12.16-alpine3.24", eol = "2028-10-31" }
 "3.11" = { base = "python:3.11.18-alpine3.24", eol = "2027-10-31" }
@@ -469,8 +469,8 @@ image = "python-ml"
 "5.8" = { base = "swift:5.8.1-jammy", eol = false }
 
 [kotlin.build.versions]
-"2.5" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", eol = "2028-06-02" }
-"2.3" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", eol = "2026-06-03" }
+"2.5" = { base = "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23", eol = "2028-06-02" }
+"2.3" = { base = "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23", eol = "2026-06-03" }
 "2.0" = { base = "eclipse-temurin:22.0.2_9-jdk-alpine", eol = "2024-09-17" }
 # The Temurin 18 and 19 Alpine images are amd64-only.
 "1.9" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine", platforms = ["linux/amd64"], eol = "2023-03-31" }
@@ -479,15 +479,15 @@ image = "python-ml"
 
 [java.build.versions]
 "27" = { base = "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24", args = { SYSTEM_PACKAGES = "curl" }, eol = "2027-03-09" }
-"25" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" }, eol = "2033-09-30" }
+"25" = { base = "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" }, eol = "2033-09-30" }
 # Temurin publishes multi-arch Alpine images only for JDK 21+. The Alpine
 # variants of JDK 8/11/17 are amd64-only and JDK 18/22 have no Alpine 3.23
 # build at all, so those five stay on Jammy for linux/arm64 support.
 "22" = { base = "eclipse-temurin:22.0.2_9-jdk-jammy", args = { SYSTEM_PACKAGES = "curl" }, eol = "2024-09-17" }
-"21.0" = { base = "eclipse-temurin:21.0.13_9-jdk-alpine-3.23", eol = "2031-09-30" }
+"21.0" = { base = "eclipse-temurin:21.0.13.1_2-jdk-alpine-3.23", eol = "2031-09-30" }
 "18.0" = { base = "eclipse-temurin:18.0.2.1_1-jdk-jammy", eol = "2022-09-30" }
-"17.0" = { base = "eclipse-temurin:17.0.21_9-jdk-jammy", eol = "2029-01-31" }
-"11.0" = { base = "eclipse-temurin:11.0.33_10-jdk-jammy", eol = "2032-01-31" }
+"17.0" = { base = "eclipse-temurin:17.0.21.1_2-jdk-jammy", eol = "2029-01-31" }
+"11.0" = { base = "eclipse-temurin:11.0.33.1_1-jdk-jammy", eol = "2032-01-31" }
 "8.0" = { base = "eclipse-temurin:8u512-b09-jdk-jammy", eol = "2032-12-31" }
 
 [cpp.build.versions]
@@ -503,8 +503,8 @@ image = "python-ml"
 "6.0" = { base = "mcr.microsoft.com/dotnet/sdk:6.0.428-1-alpine3.20", eol = "2024-11-12" }
 
 [go.build.versions]
-"1.27" = { base = "golang:1.27.4-alpine3.24", eol = false }
-"1.26" = { base = "golang:1.26.11-alpine3.24", eol = false }
+"1.27" = { base = "golang:1.27.5-alpine3.24", eol = false }
+"1.26" = { base = "golang:1.26.12-alpine3.24", eol = false }
 "1.25" = { base = "golang:1.25.14-alpine3.24", eol = "2026-08-19" }
 "1.24" = { base = "golang:1.24.13-alpine3.23", eol = "2026-02-10" }
 "1.23" = { base = "golang:1.23.12-alpine3.22", eol = "2025-08-12" }
@@ -523,4 +523,4 @@ image = "python-ml"
 "1.83" = { base = "rust:1.83-alpine", eol = "2025-01-09" }
 
 [static.build.versions]
-"1" = { base = "joseluisq/static-web-server:2.44.3-alpine", eol = false }
+"1" = { base = "joseluisq/static-web-server:2.44.4-alpine", eol = false }
