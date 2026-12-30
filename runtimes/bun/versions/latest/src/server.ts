@@ -1,7 +1,37 @@
 import { config } from "./config";
 import { Logger } from "./logger";
 
+// The Fetch API Request constructor rejects these methods, so context.req.raw
+// cannot be built for them.
+const FORBIDDEN_REQUEST_METHODS = ["CONNECT", "TRACE", "TRACK"];
+
 const USER_CODE_PATH = "/usr/local/server/src/function";
+
+// User functions may return a native (Fetch API) Response instead of a
+// context.res.* result. Converts it into the internal
+// { stream, statusCode, headers } shape so the rest of the pipeline (reserved
+// header filtering, charset defaults, logging headers) applies to it as well.
+// Its body goes through the same streaming path as context.res.sendStream().
+const fromNativeResponse = (response: Response) => {
+  if (response.body === null) {
+    return { body: "", statusCode: response.status, headers: response.headers };
+  }
+
+  // Bun 1.0 also throws a failed pull() from the body's async iterator as an
+  // uncaught error, which stops the server, so the body is read with a reader.
+  const reader = response.body.getReader();
+  return {
+    stream: {
+      [Symbol.asyncIterator]: () => ({
+        next: () => reader.read(),
+        return: () =>
+          reader.cancel().then(() => ({ done: true, value: undefined })),
+      }),
+    },
+    statusCode: response.status,
+    headers: response.headers,
+  };
+};
 
 const action = async (logger: Logger, request: any) => {
   const timeout = request.headers.get(`x-open-runtimes-timeout`) ?? "";
@@ -74,6 +104,9 @@ const action = async (logger: Logger, request: any) => {
 
   const url = `${scheme}://${host}${port.toString() === defaultPort ? "" : `:${port}`}${path}${queryString === "" ? "" : `?${queryString}`}`;
 
+  // Lazily built native (Fetch API) Request, see context.req.raw
+  let rawRequest: Request | null = null;
+
   const context: any = {
     req: {
       get body() {
@@ -97,6 +130,24 @@ const action = async (logger: Logger, request: any) => {
       },
       get bodyBinary() {
         return bodyBinary;
+      },
+      get raw() {
+        if (FORBIDDEN_REQUEST_METHODS.includes(this.method.toUpperCase())) {
+          throw new Error(
+            `context.req.raw is not available for ${this.method} requests, because the Fetch API Request class does not allow this method.`,
+          );
+        }
+        if (rawRequest === null) {
+          rawRequest = new Request(this.url, {
+            method: this.method,
+            headers: this.headers,
+            // GET and HEAD requests must not carry a body
+            body: ["GET", "HEAD"].includes(this.method)
+              ? undefined
+              : this.bodyBinary,
+          });
+        }
+        return rawRequest;
       },
       headers,
       method: request.method,
@@ -137,6 +188,13 @@ const action = async (logger: Logger, request: any) => {
         headers["location"] = url;
         return this.text("", statusCode, headers);
       },
+      sendStream: function (source: any, statusCode = 200, headers: any = {}) {
+        return {
+          stream: source,
+          statusCode: statusCode,
+          headers: headers,
+        };
+      },
     },
     log: function (...messages: any) {
       logger.write(messages, Logger.TYPE_LOG);
@@ -150,6 +208,7 @@ const action = async (logger: Logger, request: any) => {
 
   let output: any = null;
   let userFunction: any = null;
+  let first: any = null;
 
   const entrypoint = config.entrypoint;
   const entrypointFilePath = USER_CODE_PATH + "/" + entrypoint;
@@ -192,6 +251,15 @@ const action = async (logger: Logger, request: any) => {
   if (output === null) {
     async function execute() {
       output = await userFunction(context);
+      if (output instanceof Response) {
+        output = fromNativeResponse(output);
+      }
+      if (output?.stream !== undefined) {
+        // Pulled before the status is sent, so a source that fails or stalls
+        // before its first chunk answers like a failed main function.
+        output.stream = output.stream[Symbol.asyncIterator]();
+        first = await output.stream.next();
+      }
     }
 
     try {
@@ -199,14 +267,21 @@ const action = async (logger: Logger, request: any) => {
         const safeTimeoutConst: number = safeTimeout;
         let executed = true;
 
+        // Until it fires, a pending timer holds this execution in memory, so
+        // clear it as soon as the race is settled.
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const timeoutPromise = new Promise((promiseRes) => {
-          setTimeout(() => {
+          timer = setTimeout(() => {
             executed = false;
             promiseRes(true);
           }, safeTimeoutConst * 1000);
         });
 
-        await Promise.race([execute(), timeoutPromise]);
+        try {
+          await Promise.race([execute(), timeoutPromise]);
+        } finally {
+          clearTimeout(timer);
+        }
 
         if (!executed) {
           context.error("Execution timed out.");
@@ -269,6 +344,64 @@ const action = async (logger: Logger, request: any) => {
   }
 
   responseHeaders.set("x-open-runtimes-log-id", logger.id);
+
+  if (output.stream !== undefined) {
+    responseHeaders.delete("content-length");
+
+    const iterator = output.stream;
+    let finished = false;
+
+    logger.overrideNativeLogs();
+
+    const finish = async () => {
+      finished = true;
+      logger.revertNativeLogs();
+      await logger.end();
+    };
+
+    // The timeout applies until the stream starts; a started stream runs on.
+    const body = new ReadableStream({
+      async pull(controller) {
+        try {
+          const result = first ?? (await iterator.next());
+          first = null;
+
+          if (finished) {
+            return;
+          }
+
+          if (result.done) {
+            await finish();
+            controller.close();
+          } else {
+            controller.enqueue(
+              typeof result.value === "string"
+                ? new TextEncoder().encode(result.value)
+                : result.value,
+            );
+          }
+        } catch (e: any) {
+          if (finished) {
+            return;
+          }
+
+          context.error(e.stack || e);
+          await finish();
+          controller.error(e);
+        }
+      },
+      cancel() {
+        iterator.return?.()?.catch(() => {});
+        return finish();
+      },
+    });
+
+    return new Response(body, {
+      status: output.statusCode,
+      headers: responseHeaders,
+    });
+  }
+
   await logger.end();
 
   return new Response(output.body, {

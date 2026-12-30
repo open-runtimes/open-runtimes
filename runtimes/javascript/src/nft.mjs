@@ -17,18 +17,24 @@ if (!existsSync(absoluteEntry)) {
   process.exit(1);
 }
 
-let result;
+// Node 20.19+ and 22.12+ also match "module-sync", older runtimes do not
+const fileList = new Set();
+// Shared so the second pass reuses the first one's file reads and parses
+const cache = {};
 try {
-  result = await nodeFileTrace([absoluteEntry], {
-    base: outputDir,
-    processCwd: outputDir,
-  });
+  for (const conditions of [["node"], ["node", "module-sync"]]) {
+    const result = await nodeFileTrace([absoluteEntry], {
+      base: outputDir,
+      processCwd: outputDir,
+      conditions,
+      cache,
+    });
+    for (const file of result.fileList) fileList.add(file);
+  }
 } catch (err) {
   console.error(`Trace failed: ${err.message}`);
   process.exit(2);
 }
-
-const { fileList } = result;
 
 // Collect files: resolve symlinks so targets are included too
 const files = new Set();

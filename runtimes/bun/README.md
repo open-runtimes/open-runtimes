@@ -45,8 +45,28 @@ Output `{"n":0.7232589496628183}` with random float will be displayed after the 
 - When writing function for this runtime, ensure it is exported as default one. An example of this is:
 
 ```typescript
-export default async function(context: any) {
-    return context.res.send('Hello Open Runtimes 👋');
+export default async function (context: any) {
+  return context.res.send("Hello Open Runtimes 👋");
+}
+```
+
+- Instead of `context.res.*`, a function can also return a native [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) object. Its status, headers and body are sent to the client as-is:
+
+```typescript
+export default async function (context: any) {
+  return new Response(JSON.stringify({ message: "Hello Open Runtimes 👋" }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+```
+
+- The incoming request is also available as a native [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) through `context.req.raw`. It is built lazily from the same data as `context.req`: the URL matches `context.req.url`, `x-open-runtimes-*` control headers are removed and enforced headers are included. Like any `Request`, its body can be read once:
+
+```typescript
+export default async function (context: any) {
+  const form = await context.req.raw.formData();
+  return context.res.text(`Hello ${form.get("name")}`);
 }
 ```
 

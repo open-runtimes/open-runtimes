@@ -136,6 +136,7 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
     }
 
     $context = new RuntimeContext($logger);
+    $context->req->raw = $req;
     $context->req->bodyBinary = $req->getContent();
     $context->req->method = $req->getMethod();
     $context->req->url = $url;
@@ -200,18 +201,33 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         $execute = function () use ($userFunction, &$output, $context, $logger) {
             $logger->overrideNativeLogs();
             $output = $userFunction($context);
+            // Pull the first chunk before the status is sent, so a source that fails early gets the error response.
+            if (isset($output['stream'])) {
+                $output['stream'] = new \NoRewindIterator((fn () => yield from $output['stream'])());
+                $output['stream']->valid();
+            }
             $logger->revertNativeLogs();
         };
 
         try {
             if ($safeTimeout !== null) {
                 $executed = false;
+                $failure = null;
                 Swoole\Coroutine\batch([
-                    function () use ($execute, &$executed) {
-                        \call_user_func($execute);
+                    function () use ($execute, &$executed, &$failure) {
+                        // An exception leaving a batch() coroutine is fatal for the worker.
+                        try {
+                            \call_user_func($execute);
+                        } catch (\Throwable $e) {
+                            $failure = $e;
+                        }
                         $executed = true;
                     }
                 ], $safeTimeout);
+
+                if ($failure !== null) {
+                    throw $failure;
+                }
 
                 if (!$executed) {
                     $context->error('Execution timed out.');
@@ -250,6 +266,10 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
         $headers['content-type'] .= '; charset=utf-8';
     }
 
+    if (isset($output['stream'])) {
+        unset($headers['content-length']);
+    }
+
     foreach ($headers as $header => $value) {
         if (!(\str_starts_with($header, 'x-open-runtimes-'))) {
             $res->header($header, $value);
@@ -257,6 +277,45 @@ $action = function (Logger $logger, mixed $req, mixed $res) use (&$userFunction,
     }
 
     $res->header('x-open-runtimes-log-id', $logger->id);
+
+    if (isset($output['stream'])) {
+        $res->status($output['statusCode']);
+
+        $completed = false;
+        $write = function () use (&$output, $res, $logger, $context, &$completed) {
+            $logger->overrideNativeLogs();
+            try {
+                foreach ($output['stream'] as $chunk) {
+                    // Swoole rejects an empty write.
+                    if ($chunk !== '' && !$res->write($chunk)) {
+                        return;
+                    }
+                }
+                $completed = true;
+            } catch (\Throwable $e) {
+                $context->error($e->getMessage()."\n".$e->getTraceAsString());
+                $context->error('At ' . $e->getFile() . ':' . $e->getLine());
+            } finally {
+                // Releasing an unfinished generator runs its finally blocks.
+                $output = null;
+                $logger->revertNativeLogs();
+            }
+        };
+
+        // The timeout applies until the stream starts; a started stream runs on.
+        \call_user_func($write);
+
+        $logger->end();
+
+        if ($completed) {
+            $res->end();
+        } else {
+            $res->close();
+        }
+
+        return;
+    }
+
     $logger->end();
 
     $res->status($output['statusCode']);

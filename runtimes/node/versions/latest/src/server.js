@@ -1,5 +1,6 @@
 const http = require("http");
 const fs = require("fs");
+const { Readable } = require("stream");
 
 const BODY_LIMIT = 20 * 1024 * 1024;
 
@@ -59,6 +60,78 @@ const send = (res, statusCode, body = null) => {
 };
 const Logger = require("./logger");
 const config = require("./config");
+
+// User functions may return a native (Fetch API) Response instead of a
+// context.res.* result. The Response global only exists on Node.js 18+.
+const isNativeResponse = (value) =>
+  typeof Response !== "undefined" && value instanceof Response;
+
+// Converts a native Response into the internal { stream, statusCode, headers }
+// shape so the rest of the pipeline (reserved header filtering, charset
+// defaults, logging headers) applies to it as well. Its body goes through the
+// same streaming path as context.res.sendStream().
+const fromNativeResponse = (response) => {
+  const headers = {};
+  for (const [key, value] of response.headers) {
+    headers[key] = value;
+  }
+  // Iterating Headers joins multiple set-cookie values into one string;
+  // getSetCookie() (Node.js 19.7+) keeps them separate.
+  if (typeof response.headers.getSetCookie === "function") {
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length > 0) {
+      headers["set-cookie"] = cookies;
+    }
+  }
+  if (response.body === null) {
+    return { body: "", statusCode: response.status, headers };
+  }
+  return { stream: response.body, statusCode: response.status, headers };
+};
+
+// Readable.from() calls return() even after a source finished, which throws for
+// some iterators (AI SDK 5's textStream), so only call it on an early stop.
+const fromSource = (source) => {
+  const method = source?.[Symbol.asyncIterator] ?? source?.[Symbol.iterator];
+  if (
+    typeof source === "string" ||
+    source instanceof Uint8Array ||
+    typeof method !== "function"
+  ) {
+    return source;
+  }
+  const iterator = method.call(source);
+  let finished = false;
+  return {
+    [Symbol.asyncIterator]() {
+      return this;
+    },
+    async next() {
+      if (finished) {
+        return { done: true, value: undefined };
+      }
+      try {
+        const result = await iterator.next();
+        finished = result.done === true;
+        return result;
+      } catch (error) {
+        finished = true;
+        throw error;
+      }
+    },
+    async return() {
+      if (!finished) {
+        finished = true;
+        await iterator.return?.();
+      }
+      return { done: true, value: undefined };
+    },
+  };
+};
+
+// The Fetch API Request constructor rejects these methods, so context.req.raw
+// cannot be built for them.
+const FORBIDDEN_REQUEST_METHODS = ["CONNECT", "TRACE", "TRACK"];
 
 const USER_CODE_PATH = "/usr/local/server/src/function";
 
@@ -167,6 +240,9 @@ const action = async (logger, req, res) => {
 
   const url = `${scheme}://${host}${port.toString() === defaultPort ? "" : `:${port}`}${path}${queryString === "" ? "" : `?${queryString}`}`;
 
+  // Lazily built native (Fetch API) Request, see context.req.raw
+  let rawRequest = null;
+
   const context = {
     req: {
       get body() {
@@ -189,6 +265,29 @@ const action = async (logger, req, res) => {
       },
       get bodyBinary() {
         return bodyBinary;
+      },
+      get raw() {
+        if (typeof Request === "undefined") {
+          throw new Error(
+            "context.req.raw requires Node.js 18 or newer, which provides the Request class.",
+          );
+        }
+        if (FORBIDDEN_REQUEST_METHODS.includes(this.method.toUpperCase())) {
+          throw new Error(
+            `context.req.raw is not available for ${this.method} requests, because the Fetch API Request class does not allow this method.`,
+          );
+        }
+        if (rawRequest === null) {
+          rawRequest = new Request(this.url, {
+            method: this.method,
+            headers: this.headers,
+            // GET and HEAD requests must not carry a body
+            body: ["GET", "HEAD"].includes(this.method)
+              ? undefined
+              : this.bodyBinary,
+          });
+        }
+        return rawRequest;
       },
       headers,
       method: req.method,
@@ -229,6 +328,13 @@ const action = async (logger, req, res) => {
         headers["location"] = url;
         return this.text("", statusCode, headers);
       },
+      sendStream: function (source, statusCode = 200, headers = {}) {
+        return {
+          stream: source,
+          statusCode: statusCode,
+          headers: headers,
+        };
+      },
     },
     log: function (...messages) {
       logger.write(messages, Logger.TYPE_LOG);
@@ -242,6 +348,7 @@ const action = async (logger, req, res) => {
 
   let output = null;
   let userFunction = null;
+  let first = null;
 
   const entrypoint = config.entrypoint;
   const entrypointFilePath = USER_CODE_PATH + "/" + entrypoint;
@@ -299,20 +406,38 @@ const action = async (logger, req, res) => {
       } else {
         output = await userFunction(context);
       }
+      if (isNativeResponse(output)) {
+        output = fromNativeResponse(output);
+      }
+      if (output?.stream !== undefined) {
+        // Pulled before the status is sent, so a source that fails or stalls
+        // before its first chunk answers like a failed main function.
+        output.stream = Readable.from(fromSource(output.stream))[
+          Symbol.asyncIterator
+        ]();
+        first = await output.stream.next();
+      }
     }
 
     try {
       if (safeTimeout !== null) {
         let executed = true;
 
+        // Until it fires, a pending timer holds this execution in memory, so
+        // clear it as soon as the race is settled.
+        let timer;
         const timeoutPromise = new Promise((promiseRes) => {
-          setTimeout(() => {
+          timer = setTimeout(() => {
             executed = false;
             promiseRes(true);
           }, safeTimeout * 1000);
         });
 
-        await Promise.race([execute(), timeoutPromise]);
+        try {
+          await Promise.race([execute(), timeoutPromise]);
+        } finally {
+          clearTimeout(timer);
+        }
 
         if (!executed) {
           context.error("Execution timed out.");
@@ -358,6 +483,47 @@ const action = async (logger, req, res) => {
   }
 
   res.setHeader("x-open-runtimes-log-id", logger.id);
+
+  if (output.stream !== undefined) {
+    const source = Readable.from(output.stream);
+    res.removeHeader("content-length");
+    res.statusCode = output.statusCode;
+    res.flushHeaders();
+
+    let failed = false;
+    logger.overrideNativeLogs();
+    try {
+      // The timeout applies until the stream starts; a started stream runs on
+      await new Promise((resolve, reject) => {
+        res.on("close", resolve);
+        if (res.destroyed) {
+          resolve();
+        }
+        source.on("end", resolve);
+        source.on("error", reject);
+        if (!first.done) {
+          res.write(first.value);
+        }
+        source.pipe(res, { end: false });
+      });
+    } catch (e) {
+      failed = true;
+      context.error(e.stack || e);
+    } finally {
+      source.destroy();
+      logger.revertNativeLogs();
+    }
+
+    await logger.end();
+
+    if (failed) {
+      res.destroy();
+    } else {
+      res.end();
+    }
+    return;
+  }
+
   await logger.end();
 
   return send(res, output.statusCode, output.body);

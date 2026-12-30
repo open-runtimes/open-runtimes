@@ -105,6 +105,8 @@ namespace DotNetRuntime
             }
 
             byte[] bodyBinary = new byte[] { };
+            // Buffer the body so it stays readable through context.Req.Raw
+            request.EnableBuffering();
             System.IO.Stream bodyStream = request.Body;
 
             using (MemoryStream memoryStream = new MemoryStream())
@@ -112,6 +114,8 @@ namespace DotNetRuntime
                 await bodyStream.CopyToAsync(memoryStream);
                 bodyBinary = memoryStream.ToArray();
             }
+
+            bodyStream.Position = 0;
 
             var headers = new Dictionary<string, string>();
             var method = request.Method;
@@ -199,7 +203,8 @@ namespace DotNetRuntime
                 queryString,
                 url,
                 headers,
-                bodyBinary
+                bodyBinary,
+                request
             );
 
             var contextResponse = new RuntimeResponse();
@@ -209,11 +214,13 @@ namespace DotNetRuntime
             logger.OverrideNativeLogs();
 
             RuntimeOutput? output = null;
+            DateTime? deadline = null;
 
             try
             {
                 if (safeTimout != -1)
                 {
+                    deadline = DateTime.UtcNow.AddSeconds(safeTimout);
                     var result = await await Task.WhenAny<RuntimeOutput?>(
                         Task.Run<RuntimeOutput?>(async () =>
                         {
@@ -273,9 +280,20 @@ namespace DotNetRuntime
                 }
             }
 
-            logger.End();
-
             outputHeaders.Add("x-open-runtimes-log-id", logger.id);
+
+            if (output.Stream != null)
+            {
+                return new CustomResponse(
+                    output.Stream,
+                    output.StatusCode,
+                    outputHeaders,
+                    context,
+                    deadline
+                );
+            }
+
+            logger.End();
 
             return new CustomResponse(output.Body, output.StatusCode, outputHeaders);
         }

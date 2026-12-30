@@ -38,10 +38,21 @@ class RuntimeResponse
         $headers['location'] = $url;
         return $this->text('', $statusCode, $headers);
     }
+
+    public function sendStream(iterable $source, int $statusCode = 200, array $headers = []): array
+    {
+        return [
+            'stream' => $source,
+            'statusCode' => $statusCode,
+            'headers' => $headers,
+        ];
+    }
 }
 
 class RuntimeRequest
 {
+    /** The underlying Swoole\Http\Request, see $context->req->raw */
+    public mixed $raw = null;
     public string $bodyBinary = '';
     public array $headers = [];
     public string $method = '';

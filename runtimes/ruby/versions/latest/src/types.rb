@@ -33,9 +33,18 @@ class RuntimeResponse
 
     self.text('', status_code, headers)
   end
+
+  def send_stream(source, status_code = 200, headers = {})
+    {
+      'stream' => source,
+      'statusCode' => status_code,
+      'headers' => headers
+    }
+  end
 end
 
 class RuntimeRequest
+  attr_accessor :raw
   attr_accessor :body_binary
   attr_accessor :headers
   attr_accessor :method
@@ -47,7 +56,8 @@ class RuntimeRequest
   attr_accessor :query
   attr_accessor :query_string
 
-  def initialize(url, method, scheme, host, port, path, query, query_string, headers, body_binary)
+  def initialize(url, method, scheme, host, port, path, query, query_string, headers, body_binary, raw = nil)
+    @raw = raw
     @body_binary = body_binary
     @headers = headers
     @method = method

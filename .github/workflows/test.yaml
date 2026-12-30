@@ -1,6 +1,10 @@
 name: "Testing OpenRuntimes"
 
-on: [ pull_request ]
+on:
+  pull_request:
+  # The runtime lifecycle workflow dispatches this on the branches it pushes
+  # when it runs with GITHUB_TOKEN, whose pushes start no pull_request run.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,7 +17,7 @@ jobs:
       matrix: ${{ steps.prepare.outputs.matrix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Get changed files
@@ -28,17 +32,22 @@ jobs:
           bun-version: latest
       - name: Check docker-bake.json is up to date
         run: bun ./ci/bake.ts --check
+      - name: Check runtime lifecycle fields
+        run: bun ./ci/lifecycle.ts check
+      - name: Test CI scripts
+        run: bun test ./ci
       - name: Prepare
         id: prepare
         env:
           ALL_CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          BASE_REF: ${{ github.base_ref }}
         run: bun ./ci/index.ts
 
   shell-format-check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install shfmt
         run: |
           wget -O shfmt https://github.com/mvdan/sh/releases/download/v3.8.0/shfmt_v3.8.0_linux_amd64
@@ -51,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install shellcheck
         run: |
           wget -O shellcheck.tar.xz https://github.com/koalaman/shellcheck/releases/download/v0.9.0/shellcheck-v0.9.0.linux.x86_64.tar.xz
@@ -71,6 +80,8 @@ jobs:
 
   open-runtimes:
     needs: prepare
+    # A change that touches no runtime (docs, lifecycle tooling) has an empty matrix.
+    if: needs.prepare.outputs.matrix != '{"include":[]}'
     name: ${{ matrix.ID }}
     runs-on: ubuntu-latest
     permissions:
@@ -81,7 +92,7 @@ jobs:
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
       - name: Setup Composer
@@ -110,11 +121,11 @@ jobs:
           path: /tmp/startup-metrics.json
           if-no-files-found: ignore
       - name: Report image size
-        if: always() && matrix.REPORT_SIZE
+        if: always() && matrix.REPORT_SIZE && github.event_name == 'pull_request'
         # Fork PRs get a read-only token; posting the comment 403s there and
         # must not mask the test result.
         continue-on-error: true
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { exitCode, stdout } = await exec.getExecOutput('docker', ['image', 'inspect', 'open-runtimes/test-runtime', '--format={{.Size}}'], { silent: true, ignoreReturnCode: true });
@@ -157,7 +168,7 @@ jobs:
   # re-test a subset of runtimes.
   report-startup-time:
     needs: open-runtimes
-    if: always()
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -169,7 +180,7 @@ jobs:
           path: startup-metrics
       - name: Report startup time
         continue-on-error: true
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const fs = require('fs');

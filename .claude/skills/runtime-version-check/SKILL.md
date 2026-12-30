@@ -5,6 +5,8 @@ description: Research and verify the latest versions of programming language run
 
 # Runtime Version Check
 
+> For the runtimes in this repository, run `bun ci/lifecycle.ts report` first. It reads upstream release and EOL data for every runtime in `ci/runtimes.toml` (sources in `ci/lifecycle/policy.ts`) and lists new lines and versions past or near EOL. Use the process below to verify a specific version or a runtime the report doesn't cover.
+
 A systematic process for researching and verifying the latest versions of programming language runtimes. This skill prioritizes **accuracy over speed**.
 
 ## When to Use This Skill

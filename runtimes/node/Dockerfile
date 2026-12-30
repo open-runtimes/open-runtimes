@@ -18,6 +18,9 @@ RUN npm install npm@${NPM_VERSION} -g && \
 # https://pnpm.io/installation#compatibility (node 16 needs pnpm 8)
 ARG PNPM_VERSION=9.15.9
 RUN npm install pnpm@${PNPM_VERSION} modclean@2.1.2 -g
+# Install with the pnpm a project pins in packageManager: pnpm 9 cannot read
+# the lockfile newer pnpm writes for those projects and silently re-resolves.
+ENV npm_config_manage_package_manager_versions=true
 
 # Node 26 dropped the bundled Yarn from the official images (Corepack went in
 # 25). Install it there to keep tooling parity; older bases already ship Yarn,
@@ -33,7 +36,7 @@ RUN npm ci && npm cache clean --force
 # py3-pip - Python package manager
 # gcompat - Pre-requirement for Bun
 ARG INSTALL_SSR_TOOLING="false"
-ARG BUN_VERSION=1.3.2
+ARG BUN_VERSION=1.3.14
 # The Bun npm package retains multiple platform variants. Keep only the
 # resolved executable and remove npm's downloaded package cache.
 # --allow-scripts is required from npm 12 on, which blocks lifecycle scripts by

@@ -3,6 +3,10 @@ package io.openruntimes.kotlin
 import com.google.gson.Gson
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import org.apache.commons.lang3.StringUtils
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -15,7 +19,8 @@ public class Tests {
     suspend fun main(context: RuntimeContext): RuntimeOutput {
         when (context.req.headers["x-action"]) {
             "plaintextResponse" -> {
-                return context.res.text("Hello World 👋")
+                // Resolved from the user's own dependency file, not bundled by the runtime
+                return context.res.text(StringUtils.normalizeSpace("Hello  World  👋"))
             }
             "jsonResponse" -> {
                 return context.res.json(
@@ -117,6 +122,17 @@ When you can have two!
                     ),
                 )
             }
+            "rawRequest" -> {
+                val raw = context.req.raw
+                return context.res.json(
+                    mutableMapOf(
+                        "method" to raw.method(),
+                        "path" to raw.path(),
+                        "bodyText" to raw.body(),
+                        "controlHeader" to (raw.header("x-open-runtimes-custom-header") ?: ""),
+                    ),
+                )
+            }
             "requestHeaders" -> {
                 return context.res.json(context.req.headers as MutableMap<String, Any>)
             }
@@ -198,6 +214,85 @@ When you can have two!
                     ),
                 )
             }
+            "streamResponse" -> {
+                return context.res.sendStream(
+                    flow {
+                        context.log("Stream log.")
+                        emit("first\n")
+                        delay(1000)
+                        emit("second\n")
+                        delay(1000)
+                        emit("third\n")
+                    },
+                    201,
+                    mapOf("x-stream" to "yes"),
+                )
+            }
+            "streamException" -> {
+                return context.res.sendStream(
+                    flow {
+                        emit("first\n")
+                        throw Exception("Stream failed")
+                    },
+                )
+            }
+            "streamTimeout" -> {
+                delay(1000)
+                return context.res.sendStream(
+                    flow {
+                        emit("first\n")
+                        delay(5000)
+                        emit("second\n")
+                    },
+                )
+            }
+            "streamEmpty" -> {
+                return context.res.sendStream(emptyFlow(), 200)
+            }
+            "streamSingle" -> {
+                return context.res.sendStream(flowOf("only\n"), 200)
+            }
+            "streamLong" -> {
+                return context.res.sendStream(
+                    flow {
+                        for (i in 0 until 10000) {
+                            emit("chunk-$i\n")
+                        }
+                    },
+                    200,
+                )
+            }
+            "streamBinary" -> {
+                return context.res.sendStream(
+                    flowOf(
+                        ByteArray(128) { it.toByte() },
+                        ByteArray(128) { (it + 128).toByte() },
+                    ),
+                    200,
+                )
+            }
+            "streamJson" -> {
+                val gson = Gson()
+                return context.res.sendStream(
+                    flow {
+                        for (n in 1..3) {
+                            if (n > 1) {
+                                delay(100)
+                            }
+                            emit(gson.toJson(mapOf("n" to n)) + "\n")
+                        }
+                    },
+                    200,
+                    mapOf("content-type" to "application/x-ndjson"),
+                )
+            }
+            "streamErrorStart" -> {
+                return context.res.sendStream(
+                    flow<Any> {
+                        throw Exception("Stream failed early")
+                    },
+                )
+            }
             "envVars" -> {
                 return context.res.json(
                     mutableMapOf(
@@ -229,8 +324,8 @@ When you can have two!
                     ),
                 )
 
-                context.log(String(CharArray(9000) { 'A' }))
-                context.error(String(CharArray(9000) { 'B' }))
+                context.log(CharArray(9000) { 'A' }.concatToString())
+                context.error(CharArray(9000) { 'B' }.concatToString())
 
                 return context.res.text("")
             }
@@ -310,6 +405,6 @@ When you can have two!
             result[index * 2 + 1] = (lower + (if (lower < 10) 48 else 65 - 10)).toChar()
         }
 
-        return kotlin.text.String(result)
+        return result.concatToString()
     }
 }

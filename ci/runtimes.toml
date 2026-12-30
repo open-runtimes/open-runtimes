@@ -22,7 +22,7 @@ versions = [
     "16.0-mjs",
 ]
 commands = { install = "npm install", start = "bash helpers/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && modclean --version"
 test = "Serverless/Node.php"
 shared = "javascript"
@@ -30,7 +30,7 @@ shared = "javascript"
 [deno]
 entry = "tests.ts"
 entry_no_export = "no-export.ts"
-versions = ["2.6", "2.5", "2.0", "1.46", "1.40", "1.35", "1.24", "1.21"]
+versions = ["2.9", "2.6", "2.5", "2.0", "1.46", "1.40", "1.35", "1.24", "1.21"]
 commands = { install = "deno cache tests.ts", start = "bash helpers/server.sh" }
 formatter = { prepare = "echo \"Using native formatter\"", check = "deno fmt --check", write = "deno fmt ." }
 tools = "deno --version && node --version && npm --version && npx --version && modclean --version"
@@ -40,7 +40,7 @@ shared = "javascript"
 [python]
 entry = "tests.py"
 entry_no_export = "no-export.py"
-versions = ["3.14", "3.13", "3.12", "3.11", "3.10", "3.9", "3.8"]
+versions = ["3.15", "3.14", "3.13", "3.12", "3.11", "3.10", "3.9", "3.8"]
 commands = { install = "pip install --no-cache-dir -r requirements.txt", start = "bash helpers/server.sh" }
 formatter = { prepare = "pip install ruff", check = "ruff format --check", write = "ruff format" }
 tools = "python --version && pip --version && poetry --version"
@@ -96,7 +96,7 @@ test = "Serverless/Ruby.php"
 
 [rust]
 entry = "tests.rs"
-versions = ["1.83"]
+versions = ["1.100", "1.99", "1.83"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "echo \"Using native formatter\"", check = "find ./ -name '*.rs' -type f -print | xargs rustfmt --check --edition 2021", write = "find ./ -name '*.rs' -type f -print | xargs rustfmt --edition 2021" }
 tools = "rustc --version && cargo --version"
@@ -113,16 +113,16 @@ test = "Serverless/PHP.php"
 
 [swift]
 entry = "Tests.swift"
-versions = ["6.2", "5.10", "5.9", "5.8"]
+versions = ["6.4", "6.2", "5.10", "5.9", "5.8"]
 commands = { install = "", start = "bash helpers/server.sh" }
-formatter = { prepare = "rm -rf SwiftFormat && git clone https://github.com/nicklockwood/SwiftFormat && cd SwiftFormat && swift build -c release && mv /mnt/code/SwiftFormat/.build/release/swiftformat /tmp/swiftformat && cd .. && rm -rf SwiftFormat", check = "/tmp/swiftformat . --lint --swiftversion 5.8", write = "/tmp/swiftformat . --verbose --swiftversion 5.8" }
+formatter = { prepare = "rm -rf SwiftFormat && git clone --depth 1 --branch 0.64.0 https://github.com/nicklockwood/SwiftFormat && cd SwiftFormat && swift build -c release && mv /mnt/code/SwiftFormat/.build/release/swiftformat /tmp/swiftformat && cd .. && rm -rf SwiftFormat", check = "/tmp/swiftformat . --lint --swiftversion 5.8", write = "/tmp/swiftformat . --verbose --swiftversion 5.8" }
 tools = "swift --version"
 test = "Serverless/Swift.php"
 
 [kotlin]
 entry = "Tests.kt"
 entry_no_export = "NoExport.kt"
-versions = ["2.3", "2.0", "1.9", "1.8", "1.6"]
+versions = ["2.5", "2.3", "2.0", "1.9", "1.8", "1.6"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "apk add curl && curl -sSLO https://github.com/pinterest/ktlint/releases/download/1.3.1/ktlint && chmod a+x ktlint && mv ktlint /usr/local/bin/", check = "ktlint .", write = "ktlint --format ." }
 tools = "bash gradlew --version"
@@ -131,9 +131,9 @@ test = "Serverless/Kotlin.php"
 [java]
 entry = "Tests.java"
 entry_no_export = "NoExport.java"
-versions = ["25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
+versions = ["27", "25", "22", "21.0", "18.0", "17.0", "11.0", "8.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
-formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.34.1/google-java-format-1.34.1-all-deps.jar && chmod a+x google-java-format-1.34.1-all-deps.jar && mv google-java-format-1.34.1-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
+formatter = { prepare = "curl -sSLO https://github.com/google/google-java-format/releases/download/v1.37.0/google-java-format-1.37.0-all-deps.jar && chmod a+x google-java-format-1.37.0-all-deps.jar && mv google-java-format-1.37.0-all-deps.jar /tmp/google-java-format.jar", check = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --set-exit-if-changed --dry-run", write = "find ./ -name \"*.java\" -type f -print | xargs java -jar /tmp/google-java-format.jar --replace" }
 tools = "bash gradlew --version"
 test = "Serverless/Java.php"
 
@@ -151,7 +151,7 @@ entry = "Tests.cs"
 # No entry_no_export: the dotnet runtime binds `new Handler()` at compile time
 # and compiles every .cs file, so entrypoint-based no-export detection (503 on
 # missing export) cannot work with the current build model.
-versions = ["10", "8.0", "7.0", "6.0"]
+versions = ["11", "10", "8.0", "7.0", "6.0"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "dotnet tool install --global csharpier", check = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier check .'", write = "bash -c 'PATH=\\$PATH:/root/.dotnet/tools && /root/.dotnet/tools/csharpier format .'" }
 tools = "dotnet --version"
@@ -159,7 +159,7 @@ test = "Serverless/Dotnet.php"
 
 [go]
 entry = "tests.go"
-versions = ["1.26", "1.25", "1.24", "1.23"]
+versions = ["1.27", "1.26", "1.25", "1.24", "1.23"]
 commands = { install = "", start = "bash helpers/server.sh" }
 formatter = { prepare = "echo \"Using native formatter\"", check = "if [ \"$(gofmt -s -l . | wc -l)\" -gt 0 ]; then echo 'Formatting errors:' && gofmt -s -l . && exit 1; fi", write = "gofmt -w -s ." }
 tools = "go version"
@@ -168,9 +168,9 @@ test = "Serverless/Go.php"
 [bun]
 entry = "tests.ts"
 entry_no_export = "no-export.ts"
-versions = ["1.4", "1.3", "1.2", "1.1", "1.0"]
+versions = ["1.5", "1.4", "1.3", "1.2", "1.1", "1.0"]
 commands = { install = "bun install", start = "bash helpers/server.sh" }
-formatter = { prepare = "echo \"Using bunx biome formatter\"", check = "bunx @biomejs/biome format .", write = "bunx @biomejs/biome format --write ." }
+formatter = { prepare = "echo \"Using bunx biome@2.6.2 formatter\"", check = "bunx @biomejs/biome@2.6.2 format .", write = "bunx @biomejs/biome@2.6.2 format --write ." }
 tools = "bun --version && npm --version && npx --version && pnpm --version && yarn --version && modclean --version"
 test = "Serverless/Bun.php"
 shared = "javascript"
@@ -184,108 +184,148 @@ test = "XStatic.php"
 
 [astro]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/astro/env.sh && npm install && npm run build && bash /usr/local/server/helpers/astro/bundle.sh", start = "bash helpers/astro/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/Astro.php"
 output = "./dist"
 
 [sveltekit]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/sveltekit/env.sh && npm install && npm run build && bash /usr/local/server/helpers/sveltekit/bundle.sh", start = "bash helpers/sveltekit/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/SvelteKit.php"
 output = "./build"
 
 [next-js]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/NextJS.php"
 output = "./.next"
 
 [next-js-turbopack]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/NextJS.php"
 output = "./.next"
 
 [nuxt]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/nuxt/env.sh && npm install && npm run build && bash /usr/local/server/helpers/nuxt/bundle.sh", start = "bash helpers/nuxt/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/Nuxt.php"
 output = "./.output"
 
 [tanstack_start_nitro_v2]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/TanstackStartNitro.php"
 output = "./.output"
 
 [tanstack_start_nitro_v3]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/TanstackStartNitro.php"
 output = "./.output"
 
 [tanstack_start_nitro_listener]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/TanstackStartNitroListener.php"
 output = "./.output"
 
 [tanstack_start_native]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/tanstack-start/env.sh && npm install && npm run build && bash /usr/local/server/helpers/tanstack-start/bundle.sh", start = "bash helpers/tanstack-start/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/TanstackStart.php"
 output = "./dist"
 
 [remix]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/remix/env.sh && npm install && npm run build && bash /usr/local/server/helpers/remix/bundle.sh", start = "bash helpers/remix/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/Remix.php"
 output = "./build"
 
+[express]
+report_size = false
+drain = true
+runtime = { name = "node", version = "26" }
+entry = "server.js"
+commands = { install = "npm install", start = "bash helpers/express/server.sh" }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
+tools = "node --version && npm --version"
+test = "SSR/Express.php"
+
+[nestjs]
+report_size = false
+drain = true
+runtime = { name = "node", version = "26" }
+entry = "dist/main.js"
+commands = { install = "npm install && npm run build", start = "bash helpers/nestjs/server.sh" }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
+tools = "node --version && npm --version"
+test = "SSR/NestJS.php"
+
+[flask]
+report_size = false
+drain = true
+runtime = { name = "python", version = "3.14" }
+entry = "app.py"
+commands = { install = "pip install --no-cache-dir -r requirements.txt", start = "bash helpers/flask/server.sh" }
+formatter = { prepare = "pip install ruff", check = "ruff format --check", write = "ruff format" }
+tools = "python --version && pip --version"
+test = "SSR/Flask.php"
+
+[django]
+report_size = false
+drain = true
+runtime = { name = "python", version = "3.14" }
+entry = "manage.py"
+commands = { install = "pip install --no-cache-dir -r requirements.txt", start = "bash helpers/django/server.sh" }
+formatter = { prepare = "pip install ruff", check = "ruff format --check", write = "ruff format" }
+tools = "python --version && pip --version"
+test = "SSR/Django.php"
+
 [angular]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/angular/env.sh && npm install && npm run build && bash /usr/local/server/helpers/angular/bundle.sh", start = "bash helpers/angular/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/Angular.php"
 output = "./dist/angular"
 
 [analog]
 report_size = false
-runtime = { name = "node", version = "24" }
+runtime = { name = "node", version = "26" }
 commands = { install = "source /usr/local/server/helpers/analog/env.sh && npm install && npm run build && bash /usr/local/server/helpers/analog/bundle.sh", start = "bash helpers/analog/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "node --version && npm --version && npx --version && pnpm --version && yarn --version && bun --version && python --version && pip --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/Analog.php"
 output = "./dist/analog"
@@ -305,7 +345,7 @@ versions = ["1.3"]
 runtime = { name = "bun", version = "1.3" }
 test_resource_dir = "next-js"
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "bun --version && node --version && npm --version && npx --version && pnpm --version && yarn --version && python3 --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/NextJS.php"
 output = "./.next"
@@ -316,7 +356,7 @@ versions = ["2.6"]
 runtime = { name = "deno", version = "2.6" }
 test_resource_dir = "next-js"
 commands = { install = "source /usr/local/server/helpers/next-js/env.sh && npm install && npm run build && bash /usr/local/server/helpers/next-js/bundle.sh", start = "bash helpers/next-js/server.sh" }
-formatter = { prepare = "npm i -g @biomejs/biome", check = "biome format .", write = "biome format --write ." }
+formatter = { prepare = "npm i -g @biomejs/biome@2.6.2", check = "biome format .", write = "biome format --write ." }
 tools = "deno --version && node --version && npm --version && npx --version && pnpm --version && yarn --version && python3 --version && make --version && git --version && g++ --version && gcc --version && modclean --version"
 test = "SSR/NextJS.php"
 output = "./.next"
@@ -326,149 +366,161 @@ output = "./.next"
 # docker-bake.json. Every key under [<runtime>.build.versions] produces a
 # published image tag: openruntimes/<runtime>:v5-<version>.
 # Per-version keys: base (FROM image), args (build args), platforms (override),
-# build_base (php: builder-stage base), version_dir (overlay dir override).
-# Set build.audit = false when the runtime version is not supplied by its base.
+# build_base (php: builder-stage base), version_dir (overlay dir override),
+# eol (upstream end-of-life date "YYYY-MM-DD", or false when upstream publishes
+# none; written by `bun ci/lifecycle.ts eol`, never by hand).
 # ─────────────────────────────────────────────────────────────────────────────
 
 [node.build.versions]
-"26" = { base = "node:26.5.1-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.0.2", YARN_VERSION = "1.22.22" } }
-"25" = { base = "node:25.9.0-alpine3.23", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.19.0" } }
-"24" = { base = "node:24.19.0-alpine3.23", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.0.2" } }
-"23" = { base = "node:23.11.1-alpine3.22", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.19.0" } }
-"22" = { base = "node:22.23.2-alpine3.23", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.0.2" } }
-"21.0" = { base = "node:21.7.3-alpine3.20", args = { NPM_VERSION = "10.9.9" } }
-"20.0" = { base = "node:20.20.2-alpine3.23", args = { NPM_VERSION = "11.19.0" } }
-"19.0" = { base = "node:19.9.0-alpine3.18", args = { NPM_VERSION = "9.9.4" } }
-"18.0" = { base = "node:18.20.8-alpine3.20", args = { NPM_VERSION = "10.9.9" } }
-"16.0" = { base = "node:16.20.2-alpine3.18", args = { NPM_VERSION = "9.9.4", PNPM_VERSION = "8" } }
+"26" = { base = "node:26.15.1-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1", YARN_VERSION = "1.22.22" }, eol = "2029-04-30" }
+"25" = { base = "node:25.9.0-alpine3.23", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.21.1" }, eol = "2026-06-01" }
+"24" = { base = "node:24.24.0-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" }, eol = "2028-04-30" }
+"23" = { base = "node:23.11.1-alpine3.22", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "11.21.1" }, eol = "2025-06-01" }
+"22" = { base = "node:22.24.0-alpine3.24", args = { INSTALL_SSR_TOOLING = "true", NPM_VERSION = "12.2.1" }, eol = "2027-04-30" }
+"21.0" = { base = "node:21.7.3-alpine3.20", args = { NPM_VERSION = "10.9.9" }, eol = "2024-06-01" }
+"20.0" = { base = "node:20.20.2-alpine3.23", args = { NPM_VERSION = "11.21.1" }, eol = "2026-04-30" }
+"19.0" = { base = "node:19.9.0-alpine3.18", args = { NPM_VERSION = "9.9.4" }, eol = "2023-06-01" }
+"18.0" = { base = "node:18.20.8-alpine3.20", args = { NPM_VERSION = "10.9.9" }, eol = "2025-04-30" }
+"16.0" = { base = "node:16.20.2-alpine3.18", args = { NPM_VERSION = "9.9.4", PNPM_VERSION = "8.15.9" }, eol = "2023-09-11" }
 
 [deno.build.versions]
-"2.6" = { base = "denoland/deno:alpine-2.6.7", args = { NPM_VERSION = "12.0.2" } }
-"2.5" = { base = "denoland/deno:alpine-2.5.7", args = { NPM_VERSION = "12.0.2" } }
-"2.0" = { base = "denoland/deno:alpine-2.0.6", args = { NPM_VERSION = "10.9.9" } }
-"1.46" = { base = "denoland/deno:alpine-1.46.3", args = { NPM_VERSION = "10.9.9" } }
-"1.40" = { base = "denoland/deno:alpine-1.40.5", args = { NPM_VERSION = "10.9.9" }, platforms = ["linux/amd64"] }
-"1.35" = { base = "denoland/deno:alpine-1.35.3", args = { NPM_VERSION = "9.9.4" }, platforms = ["linux/amd64"] }
-"1.24" = { base = "denoland/deno:alpine-1.24.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"] }
-"1.21" = { base = "denoland/deno:alpine-1.21.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"] }
+"2.9" = { base = "denoland/deno:alpine-2.9.8", args = { NPM_VERSION = "12.2.1" }, eol = false }
+"2.6" = { base = "denoland/deno:alpine-2.6.10", args = { NPM_VERSION = "12.2.1" }, eol = "2026-02-25" }
+"2.5" = { base = "denoland/deno:alpine-2.5.7", args = { NPM_VERSION = "12.2.1" }, eol = "2026-04-30" }
+"2.0" = { base = "denoland/deno:alpine-2.0.6", args = { NPM_VERSION = "10.9.9" }, eol = "2024-11-21" }
+"1.46" = { base = "denoland/deno:alpine-1.46.3", args = { NPM_VERSION = "10.9.9" }, eol = "2024-10-09" }
+"1.40" = { base = "denoland/deno:alpine-1.40.5", args = { NPM_VERSION = "10.9.9" }, platforms = ["linux/amd64"], eol = "2024-10-09" }
+"1.35" = { base = "denoland/deno:alpine-1.35.3", args = { NPM_VERSION = "9.9.4" }, platforms = ["linux/amd64"], eol = "2024-10-09" }
+"1.24" = { base = "denoland/deno:alpine-1.24.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"], eol = "2024-10-09" }
+"1.21" = { base = "denoland/deno:alpine-1.21.3", args = { NPM_VERSION = "7.24.2" }, platforms = ["linux/amd64"], eol = "2024-10-09" }
 
 [python.build.versions]
-"3.14" = { base = "python:3.14.6-alpine3.23" }
-"3.13" = { base = "python:3.13.14-alpine3.23" }
-"3.12" = { base = "python:3.12.13-alpine3.23" }
-"3.11" = { base = "python:3.11.15-alpine3.23" }
-"3.10" = { base = "python:3.10.20-alpine3.23" }
-"3.9" = { base = "python:3.9.25-alpine3.22" }
-"3.8" = { base = "python:3.8.20-alpine3.20" }
+"3.15" = { base = "python:3.15.2-alpine3.24", eol = "2031-10-31" }
+"3.14" = { base = "python:3.14.10-alpine3.24", eol = "2030-10-31" }
+"3.13" = { base = "python:3.13.18-alpine3.24", eol = "2029-10-31" }
+"3.12" = { base = "python:3.12.16-alpine3.24", eol = "2028-10-31" }
+"3.11" = { base = "python:3.11.18-alpine3.24", eol = "2027-10-31" }
+"3.10" = { base = "python:3.10.22-alpine3.24", eol = "2026-10-01" }
+"3.9" = { base = "python:3.9.25-alpine3.22", args = { PIP_VERSION = "26.0.1" }, eol = "2025-10-31" }
+"3.8" = { base = "python:3.8.20-alpine3.20", args = { PIP_VERSION = "25.0.1" }, eol = "2024-10-07" }
 
 [python-ml.build]
 runtime_dir = "python"
 image = "python-ml"
 
 [python-ml.build.versions]
-"3.13" = { base = "python:3.13.14-bookworm", version_dir = "ml-3.13", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
-"3.12" = { base = "python:3.12.13-bookworm", version_dir = "ml-3.12", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
-"3.11" = { base = "python:3.11.15-bookworm", version_dir = "ml-3.11", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" } }
+"3.13" = { base = "python:3.13.18-bookworm", version_dir = "ml-3.13", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" }, eol = "2029-10-31" }
+"3.12" = { base = "python:3.12.16-bookworm", version_dir = "ml-3.12", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" }, eol = "2028-10-31" }
+"3.11" = { base = "python:3.11.18-bookworm", version_dir = "ml-3.11", args = { SYSTEM_PACKAGES = "gcc pkg-config libhdf5-dev" }, eol = "2027-10-31" }
 
 [dart.build.versions]
-"3.13" = { base = "dart:3.13.1" }
-"3.12" = { base = "dart:3.12.2" }
-"3.11" = { base = "dart:3.11.6" }
-"3.10" = { base = "dart:3.10.9" }
-"3.9" = { base = "dart:3.9.4" }
-"3.8" = { base = "dart:3.8.3" }
-"3.5" = { base = "dart:3.5.4" }
-"3.3" = { base = "dart:3.3.4" }
-"3.1" = { base = "dart:3.1.5" }
-"3.0" = { base = "dart:3.0.7" }
-"2.19" = { base = "dart:2.19.6" }
-"2.18" = { base = "dart:2.18.7" }
-"2.17" = { base = "dart:2.17.7" }
-"2.16" = { base = "dart:2.16.2" }
-
-[flutter.build]
-audit = false
+"3.13" = { base = "dart:3.13.7", eol = false }
+"3.12" = { base = "dart:3.12.2", eol = false }
+"3.11" = { base = "dart:3.11.6", eol = false }
+"3.10" = { base = "dart:3.10.9", eol = false }
+"3.9" = { base = "dart:3.9.4", eol = false }
+"3.8" = { base = "dart:3.8.3", eol = false }
+"3.5" = { base = "dart:3.5.4", eol = false }
+"3.3" = { base = "dart:3.3.4", eol = false }
+"3.1" = { base = "dart:3.1.5", eol = false }
+# Debian 11 bases: the bullseye security pool 404s on dpkg, glibc and perl, so
+# `apt-get upgrade` can't succeed there. Skip only the upgrade (OS_UPGRADE in
+# docker/base-before.dockerfile); these lines stay unpatched until deprecated.
+"3.0" = { base = "dart:3.0.7", args = { OS_UPGRADE = "false" }, eol = false }
+"2.19" = { base = "dart:2.19.6", args = { OS_UPGRADE = "false" }, eol = false }
+"2.18" = { base = "dart:2.18.7", args = { OS_UPGRADE = "false" }, eol = false }
+"2.17" = { base = "dart:2.17.7", args = { OS_UPGRADE = "false" }, eol = false }
+"2.16" = { base = "dart:2.16.2", args = { OS_UPGRADE = "false" }, eol = false }
 
 [flutter.build.versions]
-"3.47" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.47.1" } }
-"3.44" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.44.6" } }
-"3.41" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.41.2" } }
-"3.38" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.38.9" } }
-"3.35" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.35.7" } }
-"3.32" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.32.6" } }
-"3.29" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.29.3" } }
-"3.27" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.27.3" } }
-"3.24" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.24.5" } }
+"3.47" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.47.9" }, eol = false }
+"3.44" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.44.9" }, eol = false }
+"3.41" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.41.9" }, eol = false }
+"3.38" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.38.10" }, eol = false }
+"3.35" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.35.7" }, eol = false }
+"3.32" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.32.8" }, eol = false }
+"3.29" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.29.3" }, eol = false }
+"3.27" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.27.4" }, eol = false }
+"3.24" = { base = "debian:12.15-slim", args = { FLUTTER_VERSION = "3.24.5" }, eol = false }
 
 [ruby.build.versions]
-"4.0" = { base = "ruby:4.0.5-alpine3.23" }
-"3.4" = { base = "ruby:3.4.10-alpine3.23" }
-"3.3" = { base = "ruby:3.3.10-alpine3.23" }
-"3.2" = { base = "ruby:3.2.10-alpine3.23" }
-"3.1" = { base = "ruby:3.1.7-alpine3.20" }
-"3.0" = { base = "ruby:3.0.7-alpine3.16" }
+"4.0" = { base = "ruby:4.0.10-alpine3.24", eol = "2029-03-31" }
+"3.4" = { base = "ruby:3.4.13-alpine3.24", eol = "2028-03-31" }
+"3.3" = { base = "ruby:3.3.14-alpine3.24", eol = "2027-03-31" }
+"3.2" = { base = "ruby:3.2.11-alpine3.23", eol = "2026-04-01" }
+"3.1" = { base = "ruby:3.1.7-alpine3.20", eol = "2025-03-26" }
+"3.0" = { base = "ruby:3.0.7-alpine3.16", eol = "2024-04-23" }
 
 [php.build.versions]
-"8.4" = { base = "php:8.4.24-cli-alpine3.23", args = { PHP_SWOOLE_VERSION = "v6.1.1", BUILD_PACKAGES = "linux-headers" } }
-"8.3" = { base = "php:8.3.33-cli-alpine3.23", args = { PHP_SWOOLE_VERSION = "v5.1.2", BUILD_PACKAGES = "linux-headers" } }
-"8.2" = { base = "php:8.2.33-cli-alpine3.23", args = { PHP_SWOOLE_VERSION = "v5.1.2", BUILD_PACKAGES = "linux-headers" } }
-"8.1" = { base = "php:8.1.34-cli-alpine3.22", args = { PHP_SWOOLE_VERSION = "v5.1.2" } }
-"8.0" = { base = "php:8.0.30-cli-alpine3.16", args = { PHP_SWOOLE_VERSION = "v4.7.0" } }
+# Swoole 6 removed APIs user code may call (Coroutine\\MySQL/Redis, System::fread/
+# fwrite/fgets, Lock::trylock/lockwait), so existing lines stay on the final
+# Swoole 5.1 release; only 8.4 (already on 6.x) and new lines use Swoole 6.
+"8.4" = { base = "php:8.4.29-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v6.1.10", BUILD_PACKAGES = "linux-headers" }, eol = "2028-12-31" }
+"8.3" = { base = "php:8.3.38-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" }, eol = "2027-12-31" }
+"8.2" = { base = "php:8.2.37-cli-alpine3.24", args = { PHP_SWOOLE_VERSION = "v5.1.8", BUILD_PACKAGES = "linux-headers" }, eol = "2026-12-31" }
+"8.1" = { base = "php:8.1.34-cli-alpine3.22", args = { PHP_SWOOLE_VERSION = "v5.1.8" }, eol = "2025-12-31" }
+"8.0" = { base = "php:8.0.30-cli-alpine3.16", args = { PHP_SWOOLE_VERSION = "v4.7.0" }, eol = "2023-11-26" }
 
 [swift.build.versions]
-"6.2" = { base = "swift:6.2.4-jammy" }
-"5.10" = { base = "swift:5.10.1-jammy" }
-"5.9" = { base = "swift:5.9.2-jammy" }
-"5.8" = { base = "swift:5.8.1-jammy" }
-
-[kotlin.build]
-platforms = ["linux/amd64"]
+"6.4" = { base = "swift:6.4.4-jammy", eol = false }
+"6.2" = { base = "swift:6.2.4-jammy", eol = false }
+"5.10" = { base = "swift:5.10.1-jammy", eol = false }
+"5.9" = { base = "swift:5.9.2-jammy", eol = false }
+"5.8" = { base = "swift:5.8.1-jammy", eol = false }
 
 [kotlin.build.versions]
-"2.3" = { base = "eclipse-temurin:25-jdk-alpine-3.23" }
-"2.0" = { base = "eclipse-temurin:22-jdk-alpine" }
-"1.9" = { base = "eclipse-temurin:19-jdk-alpine" }
-"1.8" = { base = "eclipse-temurin:19-jdk-alpine" }
-"1.6" = { base = "eclipse-temurin:18-jdk-alpine" }
+"2.5" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", eol = "2028-06-02" }
+"2.3" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", eol = "2026-06-03" }
+"2.0" = { base = "eclipse-temurin:22.0.2_9-jdk-alpine", eol = "2024-09-17" }
+# The Temurin 18 and 19 Alpine images are amd64-only.
+"1.9" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine", platforms = ["linux/amd64"], eol = "2023-03-31" }
+"1.8" = { base = "eclipse-temurin:19.0.2_7-jdk-alpine", platforms = ["linux/amd64"], eol = "2023-03-31" }
+"1.6" = { base = "eclipse-temurin:18.0.2.1_1-jdk-alpine", platforms = ["linux/amd64"], eol = "2022-06-09" }
 
 [java.build.versions]
-"25" = { base = "eclipse-temurin:25-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" } }
+"27" = { base = "eclipse-temurin:27.0.1.1_4-jdk-alpine-3.24", args = { SYSTEM_PACKAGES = "curl" }, eol = "2027-03-09" }
+"25" = { base = "eclipse-temurin:25.0.5_8-jdk-alpine-3.23", args = { SYSTEM_PACKAGES = "curl" }, eol = "2033-09-30" }
 # Temurin publishes multi-arch Alpine images only for JDK 21+. The Alpine
 # variants of JDK 8/11/17 are amd64-only and JDK 18/22 have no Alpine 3.23
 # build at all, so those five stay on Jammy for linux/arm64 support.
-"22" = { base = "eclipse-temurin:22-jdk-jammy", args = { SYSTEM_PACKAGES = "curl" } }
-"21.0" = { base = "eclipse-temurin:21-jdk-alpine-3.23" }
-"18.0" = { base = "eclipse-temurin:18-jdk-jammy" }
-"17.0" = { base = "eclipse-temurin:17-jdk-jammy" }
-"11.0" = { base = "eclipse-temurin:11-jdk-jammy" }
-"8.0" = { base = "eclipse-temurin:8-jdk-jammy" }
+"22" = { base = "eclipse-temurin:22.0.2_9-jdk-jammy", args = { SYSTEM_PACKAGES = "curl" }, eol = "2024-09-17" }
+"21.0" = { base = "eclipse-temurin:21.0.13_9-jdk-alpine-3.23", eol = "2031-09-30" }
+"18.0" = { base = "eclipse-temurin:18.0.2.1_1-jdk-jammy", eol = "2022-09-30" }
+"17.0" = { base = "eclipse-temurin:17.0.21_9-jdk-jammy", eol = "2029-01-31" }
+"11.0" = { base = "eclipse-temurin:11.0.33_10-jdk-jammy", eol = "2032-01-31" }
+"8.0" = { base = "eclipse-temurin:8u512-b09-jdk-jammy", eol = "2032-12-31" }
 
 [cpp.build.versions]
-"23" = { base = "alpine:3.23.5" }
-"20" = { base = "alpine:3.23.5" }
-"17" = { base = "alpine:3.23.5" }
+"23" = { base = "alpine:3.23.8", eol = false }
+"20" = { base = "alpine:3.23.8", eol = false }
+"17" = { base = "alpine:3.23.8", eol = false }
 
 [dotnet.build.versions]
-"10" = { base = "mcr.microsoft.com/dotnet/sdk:10.0.102-alpine3.23" }
-"8.0" = { base = "mcr.microsoft.com/dotnet/sdk:8.0.417-alpine3.23" }
-"7.0" = { base = "mcr.microsoft.com/dotnet/sdk:7.0.410-alpine3.19" }
-"6.0" = { base = "mcr.microsoft.com/dotnet/sdk:6.0.428-1-alpine3.20" }
+"11" = { base = "mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24", eol = "2028-11-14" }
+"10" = { base = "mcr.microsoft.com/dotnet/sdk:10.0.405-alpine3.24", eol = "2028-11-14" }
+"8.0" = { base = "mcr.microsoft.com/dotnet/sdk:8.0.428-alpine3.24", eol = "2026-11-10" }
+"7.0" = { base = "mcr.microsoft.com/dotnet/sdk:7.0.410-alpine3.19", eol = "2024-05-14" }
+"6.0" = { base = "mcr.microsoft.com/dotnet/sdk:6.0.428-1-alpine3.20", eol = "2024-11-12" }
 
 [go.build.versions]
-"1.26" = { base = "golang:1.26.5-alpine3.23" }
-"1.25" = { base = "golang:1.25.12-alpine3.23" }
-"1.24" = { base = "golang:1.24.13-alpine3.23" }
-"1.23" = { base = "golang:1.23.12-alpine3.22" }
+"1.27" = { base = "golang:1.27.4-alpine3.24", eol = false }
+"1.26" = { base = "golang:1.26.11-alpine3.24", eol = false }
+"1.25" = { base = "golang:1.25.14-alpine3.24", eol = "2026-08-19" }
+"1.24" = { base = "golang:1.24.13-alpine3.23", eol = "2026-02-10" }
+"1.23" = { base = "golang:1.23.12-alpine3.22", eol = "2025-08-12" }
 
 [bun.build.versions]
-"1.4" = { base = "oven/bun:1.4.0-alpine", args = { NPM_VERSION = "12.0.2" } }
-"1.3" = { base = "oven/bun:1.3.8-alpine", args = { NPM_VERSION = "12.0.2" } }
-"1.2" = { base = "oven/bun:1.2.23-alpine", args = { NPM_VERSION = "10.9.9" } }
-"1.1" = { base = "oven/bun:1.1.45-alpine", args = { NPM_VERSION = "10.9.9" } }
-"1.0" = { base = "oven/bun:1.0.36-alpine", args = { NPM_VERSION = "10.9.9" } }
+"1.5" = { base = "oven/bun:1.5.0-alpine", args = { NPM_VERSION = "12.2.1" }, eol = false }
+"1.4" = { base = "oven/bun:1.4.5-alpine", args = { NPM_VERSION = "12.2.1" }, eol = false }
+"1.3" = { base = "oven/bun:1.3.14-alpine", args = { NPM_VERSION = "12.2.1" }, eol = false }
+"1.2" = { base = "oven/bun:1.2.23-alpine", args = { NPM_VERSION = "10.9.9" }, eol = false }
+"1.1" = { base = "oven/bun:1.1.45-alpine", args = { NPM_VERSION = "10.9.9" }, eol = false }
+"1.0" = { base = "oven/bun:1.0.36-alpine", args = { NPM_VERSION = "10.9.9" }, eol = false }
 
 [rust.build.versions]
-"1.83" = { base = "rust:1.83-alpine" }
+"1.100" = { base = "rust:1.100.1-alpine3.24", eol = false }
+"1.99" = { base = "rust:1.99.1-alpine3.24", eol = "2026-11-12" }
+"1.83" = { base = "rust:1.83-alpine", eol = "2025-01-09" }
 
 [static.build.versions]
-"1" = { base = "joseluisq/static-web-server:2.39.0-alpine" }
+"1" = { base = "joseluisq/static-web-server:2.44.3-alpine", eol = false }

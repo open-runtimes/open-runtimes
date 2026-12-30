@@ -7,6 +7,7 @@ import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:shelf/shelf.dart' as shelf;
 
 Future<dynamic> main(context) async {
   String action = context.req.headers['x-action'] ?? '';
@@ -107,6 +108,123 @@ When you can have two!
           'host': context.req.host,
         });
       }
+    case 'nativeResponseText':
+      // shelf labels non-ASCII strings application/octet-stream unless told otherwise
+      return shelf.Response.ok(
+        'Hello Native 👋',
+        headers: {'content-type': 'text/plain'},
+      );
+    case 'nativeResponseJson':
+      return shelf.Response(
+        201,
+        body: jsonEncode({
+          'json': true,
+          'message': 'Native responses are awesome.',
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+    case 'nativeResponseHeaders':
+      return shelf.Response.notFound(
+        'OK',
+        headers: {
+          'first-header': 'first-value',
+          'x-open-runtimes-custom-out-header': 'third-value',
+        },
+      );
+    case 'nativeResponseBinary':
+      return shelf.Response.ok(
+        Uint8List.fromList([0, 10, 255]),
+        headers: {'content-type': 'application/octet-stream'},
+      );
+    case 'nativeResponseStream':
+      return shelf.Response.ok(
+        Stream<List<int>>.fromIterable([
+          utf8.encode('Hello '),
+          utf8.encode('Stream'),
+        ]),
+        headers: {'content-type': 'text/plain'},
+      );
+    case 'nativeResponseChunks':
+      {
+        Stream<List<int>> chunks() async* {
+          yield utf8.encode('first\n');
+          await Future.delayed(Duration(seconds: 1));
+          yield utf8.encode('second\n');
+          await Future.delayed(Duration(seconds: 1));
+          yield utf8.encode('third\n');
+        }
+
+        return shelf.Response(
+          201,
+          body: chunks(),
+          headers: {'x-stream': 'yes'},
+        );
+      }
+    case 'nativeResponseStreamLong':
+      {
+        Stream<List<int>> chunks() async* {
+          for (int i = 0; i < 10000; i++) {
+            yield utf8.encode('chunk-$i\n');
+          }
+        }
+
+        return shelf.Response.ok(chunks());
+      }
+    case 'nativeResponseStreamException':
+      {
+        Stream<List<int>> chunks() async* {
+          yield utf8.encode('first\n');
+          throw Exception('Stream failed');
+        }
+
+        return shelf.Response.ok(chunks());
+      }
+    case 'nativeResponseStreamErrorStart':
+      {
+        Stream<List<int>> chunks() async* {
+          throw Exception('Stream failed early');
+        }
+
+        return shelf.Response.ok(chunks());
+      }
+    case 'nativeResponseStreamTimeout':
+      {
+        Stream<List<int>> chunks() async* {
+          yield utf8.encode('first\n');
+          await Future.delayed(Duration(seconds: 5));
+          yield utf8.encode('second\n');
+        }
+
+        await Future.delayed(Duration(seconds: 1));
+        return shelf.Response.ok(chunks());
+      }
+    case 'nativeResponseStreamEmpty':
+      {
+        Stream<List<int>> chunks() async* {}
+
+        return shelf.Response.ok(chunks());
+      }
+    case 'nativeResponseCookies':
+      return shelf.Response.ok(
+        'OK',
+        headers: {
+          'set-cookie': ['first=1', 'second=2'],
+        },
+      );
+    case 'nativeResponseEmpty':
+      return shelf.Response(204);
+    case 'nativeResponseRedirect':
+      return shelf.Response.movedPermanently('https://github.com/');
+    case 'rawRequest':
+      {
+        final raw = context.req.raw;
+        return context.res.json({
+          'method': raw.method,
+          'path': raw.requestedUri.path,
+          'bodyText': await raw.readAsString(),
+          'controlHeader': raw.headers['x-open-runtimes-custom-header'] ?? '',
+        });
+      }
     case 'requestHeaders':
       {
         return context.res.json(context.req.headers);
@@ -163,6 +281,95 @@ When you can have two!
         return context.res.text(hash.toString(), 200, {
           'x-method': context.req.method,
         });
+      }
+    case 'streamResponse':
+      {
+        Stream<String> chunks() async* {
+          context.log('Stream log.');
+          yield 'first\n';
+          await Future.delayed(Duration(seconds: 1));
+          yield 'second\n';
+          await Future.delayed(Duration(seconds: 1));
+          yield 'third\n';
+        }
+
+        return context.res.sendStream(chunks(), 201, {'x-stream': 'yes'});
+      }
+    case 'streamException':
+      {
+        Stream<String> chunks() async* {
+          yield 'first\n';
+          throw Exception('Stream failed');
+        }
+
+        return context.res.sendStream(chunks());
+      }
+    case 'streamTimeout':
+      {
+        Stream<String> chunks() async* {
+          yield 'first\n';
+          await Future.delayed(Duration(seconds: 5));
+          yield 'second\n';
+        }
+
+        await Future.delayed(Duration(seconds: 1));
+        return context.res.sendStream(chunks());
+      }
+    case 'streamEmpty':
+      {
+        Stream<String> chunks() async* {}
+
+        return context.res.sendStream(chunks(), 200);
+      }
+    case 'streamSingle':
+      {
+        Stream<String> chunks() async* {
+          yield 'only\n';
+        }
+
+        return context.res.sendStream(chunks());
+      }
+    case 'streamLong':
+      {
+        Stream<String> chunks() async* {
+          for (int i = 0; i < 10000; i++) {
+            yield 'chunk-$i\n';
+          }
+        }
+
+        return context.res.sendStream(chunks());
+      }
+    case 'streamBinary':
+      {
+        Stream<List<int>> chunks() async* {
+          yield Uint8List.fromList(List<int>.generate(128, (i) => i));
+          yield Uint8List.fromList(List<int>.generate(128, (i) => i + 128));
+        }
+
+        return context.res.sendStream(chunks());
+      }
+    case 'streamJson':
+      {
+        Stream<String> chunks() async* {
+          for (int n = 1; n <= 3; n++) {
+            if (n > 1) {
+              await Future.delayed(Duration(milliseconds: 100));
+            }
+            yield jsonEncode({'n': n}) + '\n';
+          }
+        }
+
+        return context.res.sendStream(chunks(), 200, {
+          'content-type': 'application/x-ndjson',
+        });
+      }
+    case 'streamErrorStart':
+      {
+        Stream<String> chunks() async* {
+          throw Exception('Stream failed early');
+        }
+
+        return context.res.sendStream(chunks());
       }
     case 'envVars':
       {

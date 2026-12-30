@@ -6,10 +6,31 @@ import { runtimes, generateRuntimeObject, type Entry } from './common';
 
 let perRuntime = true;
 const matrix: Entry[] = [];
-const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ');
+// Files that change neither an image nor a test: docs, agent instructions, and
+// the CI tooling that doesn't build or test runtimes (its own tests run in the
+// prepare job). A change made only of these tests no runtime.
+const IGNORED_PREFIXES = ['docs/', '.claude/', 'ci/lifecycle'];
+const IGNORED_FILES = ['.github/workflows/runtime-lifecycle.yml', '.github/workflows/publish.yaml', 'renovate.json', 'LICENSE', '.gitignore'];
+const ignored = (file: string): boolean =>
+    IGNORED_PREFIXES.some((prefix) => file.startsWith(prefix))
+    || IGNORED_FILES.includes(file)
+    || (!file.includes('/') && file.endsWith('.md'));
+const files = (process.env.ALL_CHANGED_FILES ?? '').split(' ').filter((file) => file !== '' && !ignored(file));
 const folders = getFolders(files);
 
-for (const file of files) {
+// A change that only edits runtime entries in ci/runtimes.toml, with the
+// regenerated docker-bake.json and per-version overlays, tests the runtimes
+// whose entries changed (and what runs on them), not every runtime.
+const TOML = 'ci/runtimes.toml';
+const changedEntries = files.includes(TOML)
+    && files.every((file) => file === TOML || file === 'docker-bake.json' || file.startsWith('runtimes/') || file.startsWith('tests/resources/functions/'))
+    ? changedRuntimeEntries()
+    : null;
+if (changedEntries !== null) {
+    folders.push(...getFolders(files.filter((file) => file !== TOML && file !== 'docker-bake.json')), ...changedEntries);
+}
+
+for (const file of changedEntries !== null ? [] : files) {
     if (file.startsWith("runtimes/")) {
         continue;
     } else if (file.startsWith("tests/resources/functions/")) {
@@ -33,7 +54,7 @@ if (['tests/Base.php', 'tests/CSR.php', 'tests/SSR.php', 'tests/Serverless.php',
 }
 
 // Test all in case of CI or Test file changes
-if (isGlobal) {
+if (isGlobal && changedEntries === null) {
     perRuntime = false;
 }
 
@@ -94,4 +115,33 @@ function getFolders(changes: string[]): string[] {
     });
 
     return Array.from(folders) as string[];
+}
+
+// The top-level runtimes.toml entries that differ from the base branch, or
+// null when anything else changed (or the base can't be read), which tests
+// everything.
+function changedRuntimeEntries(): string[] | null {
+    const base = process.env.BASE_REF || 'main';
+    const mergeBase = Bun.spawnSync(['git', 'merge-base', 'HEAD', `origin/${base}`]);
+    const show = mergeBase.exitCode === 0 ? Bun.spawnSync(['git', 'show', `${mergeBase.stdout.toString().trim()}:${TOML}`]) : null;
+    if (!show || show.exitCode !== 0) {
+        console.log(`Can't read ${TOML} at the base of origin/${base}; testing everything.`);
+        return null;
+    }
+
+    const before = Bun.TOML.parse(show.stdout.toString()) as Record<string, unknown>;
+    const after = runtimes as unknown as Record<string, unknown>;
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+        .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+
+    // A runtime entry is a table with a test class. A removed entry, or a
+    // changed top-level key that isn't a runtime before and after, can affect anything.
+    const isRuntime = (value: unknown): boolean =>
+        typeof value === 'object' && value !== null && typeof (value as { test?: unknown }).test === 'string';
+    if (keys.some((key) => !isRuntime(after[key]) || (before[key] !== undefined && !isRuntime(before[key])))) {
+        console.log(`${TOML} changes more than runtime entries (${keys.join(', ')}); testing everything.`);
+        return null;
+    }
+    console.log(`${TOML} changes only: ${keys.join(', ') || 'none'}.`);
+    return keys;
 }

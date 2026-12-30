@@ -24,9 +24,16 @@ for dir in "${NEXT_BUILD_ONLY_CACHE_DIRS[@]}"; do
 	fi
 done
 
+# Next.js project directory, parent of the output directory. Differs from the
+# build root in monorepos (e.g. output "./apps/web/.next" -> "./apps/web").
+PROJECT_PATH="$(dirname "${OPEN_RUNTIMES_OUTPUT_DIRECTORY:-.}")"
+PROJECT_PATH="${PROJECT_PATH#./}"
+PROJECT_DIR="/usr/local/build/$PROJECT_PATH"
+
 WEBPACK_ENTRYPOINT="./server/webpack-runtime.js"
 TURBOPACK_ENTRYPOINT="./turbopack"
-STANDALONE_ENTRYPOINT="./standalone/server.js"
+# Monorepo standalone builds keep the tree: standalone/apps/web/server.js
+STANDALONE_ENTRYPOINT="./standalone/$PROJECT_PATH/server.js"
 
 if [ -e "$STANDALONE_ENTRYPOINT" ]; then
 	echo -e "\e[90m$(date +[%H:%M:%S]) \e[31m[\e[0mopen-runtimes\e[31m]\e[97m Detected standalone Next.js build. \e[0m"
@@ -44,14 +51,20 @@ if [ -e "$STANDALONE_ENTRYPOINT" ]; then
 	mv /tmp/.opr-tmp/.next/standalone/* ./
 
 	# Only copy public and static, rest is there
-	if [ -d "/usr/local/build/public/" ]; then
-		mkdir -p ./public
-		mv /usr/local/build/public/* ./public/
+	if [ -d "$PROJECT_DIR/public/" ]; then
+		mkdir -p "./$PROJECT_PATH/public"
+		mv "$PROJECT_DIR"/public/* "./$PROJECT_PATH/public/"
 	fi
 
 	if [ -d "/tmp/.opr-tmp/.next/static/" ]; then
-		mkdir -p ./.next/static
-		mv /tmp/.opr-tmp/.next/static/* ./.next/static/
+		mkdir -p "./$PROJECT_PATH/.next/static"
+		mv /tmp/.opr-tmp/.next/static/* "./$PROJECT_PATH/.next/static/"
+	fi
+
+	# The server starts ./server.js; import() loads the project's server.js
+	# whether the root package.json is CommonJS or ESM
+	if [ "$PROJECT_PATH" != "." ]; then
+		echo "import('./$PROJECT_PATH/server.js');" >./server.js
 	fi
 
 	echo -e "\e[90m$(date +[%H:%M:%S]) \e[31m[\e[0mopen-runtimes\e[31m]\e[97m Bundling for SSR finished. \e[0m"
@@ -61,6 +74,8 @@ elif [ -e "$WEBPACK_ENTRYPOINT" ] || [ -e "$TURBOPACK_ENTRYPOINT" ]; then
 
 	cd /usr/local/build
 
+	node /usr/local/server/src/node-modules.mjs
+
 	mkdir -p /tmp/.opr-tmp
 	mv "$OPEN_RUNTIMES_OUTPUT_DIRECTORY" /tmp/.opr-tmp
 
@@ -69,12 +84,15 @@ elif [ -e "$WEBPACK_ENTRYPOINT" ] || [ -e "$TURBOPACK_ENTRYPOINT" ]; then
 	mv /tmp/.opr-tmp/* .next/
 
 	# Copy over public folder, package.json, next config, and node_modules
-	if [ -d "/usr/local/build/public/" ]; then
-		mv /usr/local/build/public/ ./public/
+	if [ -d "$PROJECT_DIR/public/" ]; then
+		mv "$PROJECT_DIR/public/" ./public/
 	fi
 
-	mv /usr/local/build/package*.json ./
-	mv /usr/local/build/next.config.* ./
+	mv "$PROJECT_DIR"/package*.json ./
+	# next.config is optional
+	if compgen -G "$PROJECT_DIR/next.config.*" >/dev/null; then
+		mv "$PROJECT_DIR"/next.config.* ./
+	fi
 	mv /usr/local/build/node_modules/ ./node_modules/
 
 	echo -e "\e[90m$(date +[%H:%M:%S]) \e[31m[\e[0mopen-runtimes\e[31m]\e[97m Bundling for SSR finished. \e[0m"

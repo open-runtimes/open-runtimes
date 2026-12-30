@@ -46,7 +46,6 @@ module.exports = (req, res) => {
 ```
 
 - The `res` parameter has two methods:
-
   - `send()`: Send a string response to the client.
   - `json()`: Send a JSON response to the client.
 
@@ -60,6 +59,26 @@ module.exports = (req, res) => {
     payload: req.payload,
     headers: req.headers,
   });
+};
+```
+
+- Instead of `context.res.*`, a function can also return a native [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) object (Node.js 18 and newer). Its status, headers and body are sent to the client as-is:
+
+```js
+module.exports = async (context) => {
+  return new Response(JSON.stringify({ message: "Hello Open Runtimes 👋" }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+};
+```
+
+- The incoming request is also available as a native [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) through `context.req.raw` (Node.js 18 and newer). It is built lazily from the same data as `context.req`: the URL matches `context.req.url`, `x-open-runtimes-*` control headers are removed and enforced headers are included. Like any `Request`, its body can be read once:
+
+```js
+module.exports = async (context) => {
+  const form = await context.req.raw.formData();
+  return context.res.text(`Hello ${form.get("name")}`);
 };
 ```
 

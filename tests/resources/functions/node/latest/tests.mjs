@@ -103,6 +103,96 @@ When you can have two!
 			return context.res.text(hash, 200, {
 				"x-method": context.req.method,
 			});
+		case "streamResponse":
+			return context.res.sendStream(
+				(async function* () {
+					context.log("Stream log.");
+					yield "first\n";
+					await new Promise((resolve) => setTimeout(resolve, 1000));
+					yield "second\n";
+					await new Promise((resolve) => setTimeout(resolve, 1000));
+					yield "third\n";
+				})(),
+				201,
+				{ "x-stream": "yes" },
+			);
+		case "streamException":
+			return context.res.sendStream(
+				(async function* () {
+					yield "first\n";
+					throw new Error("Stream failed");
+				})(),
+			);
+		case "streamTimeout":
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			return context.res.sendStream(
+				(async function* () {
+					yield "first\n";
+					await new Promise((resolve) => setTimeout(resolve, 5000));
+					yield "second\n";
+				})(),
+			);
+		case "streamEmpty":
+			return context.res.sendStream((async function* () {})(), 200);
+		case "streamSingle":
+			return context.res.sendStream(
+				(async function* () {
+					yield "only\n";
+				})(),
+			);
+		case "streamLong":
+			return context.res.sendStream(
+				(async function* () {
+					for (let i = 0; i < 10000; i++) {
+						yield `chunk-${i}\n`;
+					}
+				})(),
+			);
+		case "streamBinary":
+			return context.res.sendStream(
+				(async function* () {
+					yield Uint8Array.from({ length: 128 }, (_, i) => i);
+					yield Uint8Array.from({ length: 128 }, (_, i) => i + 128);
+				})(),
+			);
+		case "streamJson":
+			return context.res.sendStream(
+				(async function* () {
+					for (let n = 1; n <= 3; n++) {
+						if (n > 1) {
+							await new Promise((resolve) => setTimeout(resolve, 100));
+						}
+						yield JSON.stringify({ n }) + "\n";
+					}
+				})(),
+				200,
+				{ "content-type": "application/x-ndjson" },
+			);
+		case "streamErrorStart":
+			return context.res.sendStream(
+				(async function* () {
+					throw new Error("Stream failed early");
+				})(),
+			);
+		case "streamReturnAfterEnd": {
+			// Like AI SDK 5's textStream, return() throws once the source has ended.
+			const chunks = ["first\n", "second\n"];
+			let ended = false;
+			return context.res.sendStream({
+				[Symbol.asyncIterator]: () => ({
+					next: async () => {
+						ended = chunks.length === 0;
+						return { done: ended, value: chunks.shift() };
+					},
+					return: async () => {
+						if (ended) {
+							throw new Error("Iterator already ended");
+						}
+						return { done: true, value: undefined };
+					},
+				}),
+			});
+		}
 		case "envVars":
 			return context.res.json({
 				var: process.env.CUSTOM_ENV_VAR,
@@ -178,6 +268,132 @@ When you can have two!
 					.readFileSync("/usr/local/server/src/function/.config/.file")
 					.toString(),
 			);
+		case "nativeResponseText":
+			return new Response("Hello Native 👋");
+		case "nativeResponseJson":
+			return new Response(
+				JSON.stringify({
+					json: true,
+					message: "Native responses are awesome.",
+				}),
+				{ status: 201, headers: { "content-type": "application/json" } },
+			);
+		case "nativeResponseHeaders":
+			return new Response("OK", {
+				status: 404,
+				headers: {
+					"first-header": "first-value",
+					"x-open-runtimes-custom-out-header": "third-value",
+				},
+			});
+		case "nativeResponseBinary":
+			return new Response(Uint8Array.from([0, 10, 255]), {
+				headers: { "content-type": "application/octet-stream" },
+			});
+		case "nativeResponseStream":
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						const encoder = new TextEncoder();
+						controller.enqueue(encoder.encode("Hello "));
+						controller.enqueue(encoder.encode("Stream"));
+						controller.close();
+					},
+				}),
+				{ headers: { "content-type": "text/plain" } },
+			);
+		case "nativeResponseChunks":
+			return new Response(
+				new ReadableStream({
+					async start(controller) {
+						const encoder = new TextEncoder();
+						controller.enqueue(encoder.encode("first\n"));
+						await new Promise((resolve) => setTimeout(resolve, 1000));
+						controller.enqueue(encoder.encode("second\n"));
+						await new Promise((resolve) => setTimeout(resolve, 1000));
+						controller.enqueue(encoder.encode("third\n"));
+						controller.close();
+					},
+				}),
+				{ status: 201, headers: { "x-stream": "yes" } },
+			);
+		case "nativeResponseStreamLong":
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						const encoder = new TextEncoder();
+						for (let i = 0; i < 10000; i++) {
+							controller.enqueue(encoder.encode(`chunk-${i}\n`));
+						}
+						controller.close();
+					},
+				}),
+			);
+		case "nativeResponseStreamException":
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.enqueue(new TextEncoder().encode("first\n"));
+					},
+					pull() {
+						throw new Error("Stream failed");
+					},
+				}),
+			);
+		case "nativeResponseStreamErrorStart":
+			return new Response(
+				new ReadableStream({
+					pull() {
+						throw new Error("Stream failed early");
+					},
+				}),
+			);
+		case "nativeResponseStreamTimeout":
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			return new Response(
+				new ReadableStream({
+					async start(controller) {
+						const encoder = new TextEncoder();
+						controller.enqueue(encoder.encode("first\n"));
+						await new Promise((resolve) => setTimeout(resolve, 5000));
+						controller.enqueue(encoder.encode("second\n"));
+						controller.close();
+					},
+				}),
+			);
+		case "nativeResponseStreamEmpty":
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.close();
+					},
+				}),
+			);
+		case "nativeResponseEmpty":
+			return new Response(null, { status: 204 });
+		case "nativeResponseRedirect":
+			return Response.redirect("https://github.com/", 301);
+		case "rawRequest": {
+			const raw = context.req.raw;
+			return context.res.json({
+				isRequest: raw instanceof Request,
+				isMemoized: raw === context.req.raw,
+				method: raw.method,
+				url: raw.url,
+				contextUrl: context.req.url,
+				headers: Object.fromEntries(raw.headers),
+				bodyText: await raw.text(),
+			});
+		}
+		case "rawRequestJson":
+			return context.res.json(await context.req.raw.json());
+		case "rawRequestEmpty": {
+			const raw = context.req.raw;
+			return context.res.json({
+				method: raw.method,
+				hasBody: raw.body !== null,
+			});
+		}
 		case "errorTest":
 			context.log("Before error...");
 			throw new Error("Error!");

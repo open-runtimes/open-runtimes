@@ -7,6 +7,9 @@ use Tests\Serverless;
 
 class Node extends Serverless
 {
+    use NativeResponse;
+    use RawRequest;
+
     public function testSetCookie(): void
     {
         self::assertTrue(true); // Disable test till implemented
@@ -24,6 +27,15 @@ class Node extends Serverless
      * }
      */
      
+    public function testStreamReturnAfterEnd(): void
+    {
+        $response = Client::execute(headers: ['x-action' => 'streamReturnAfterEnd'], bodyCallback: fn () => null);
+
+        self::assertEquals(200, $response['code']);
+        self::assertEquals("first\nsecond\n", $response['body']);
+        self::assertNull($response['errorNumber']);
+    }
+
     public function testLogs(): void
     {
         $response = Client::execute(headers: ['x-action' => 'logs']);

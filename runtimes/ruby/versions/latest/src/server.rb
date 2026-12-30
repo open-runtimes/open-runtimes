@@ -1,5 +1,6 @@
 require 'sinatra'
 require 'json'
+require 'timeout'
 
 require_relative 'config.rb'
 require_relative 'types.rb'
@@ -83,6 +84,8 @@ def action(request, response, logger)
   end
 
   body_binary = request.body.read
+  # Leave the body readable again through context.req.raw
+  request.body.rewind
 
   if body_binary.length > max_size
     raise 'Request body size exceeds the size limit.'
@@ -114,7 +117,7 @@ def action(request, response, logger)
   end
 
   context_req = RuntimeRequest.new(url, method, scheme, host, port, path, query, query_string, headers,
-                                   body_binary)
+                                   body_binary, request)
   context_res = RuntimeResponse.new
   context = RuntimeContext.new(context_req, context_res, logger)
 
@@ -164,6 +167,7 @@ def action(request, response, logger)
       logger.override_native_logs
 
       unless safe_timeout.nil?
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + safe_timeout
         results = execute(safe_timeout, context)
         executed = results[0]
         output = results[1]
@@ -174,6 +178,23 @@ def action(request, response, logger)
         end
       else
         output = main(context)
+      end
+
+      # Pull the first chunk before the status is sent, so a source that fails early gets the error response
+      unless output.nil? || output['stream'].nil?
+        output['stream'] = output['stream'].to_enum
+        remaining = [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.001].max unless deadline.nil?
+
+        begin
+          Timeout.timeout(remaining) { output['stream'].peek }
+        rescue StopIteration
+          # An empty source answers with an empty body
+        rescue Timeout::Error
+          raise if deadline.nil? || Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+
+          context.error('Execution timed out.')
+          output = context.res.text('', 500, {})
+        end
       end
     rescue StandardError => e
       message = ""
@@ -205,7 +226,6 @@ def action(request, response, logger)
     end
   end
 
-  logger.end
   response.headers['x-open-runtimes-log-id'] = logger.id
 
   response.headers['content-type'] = 'text/plain' if response.headers['content-type'].nil?
@@ -218,6 +238,33 @@ def action(request, response, logger)
   end
 
   response.status = output['statusCode']
+
+  unless output['stream'].nil?
+    body = Enumerator.new do |out|
+      # Puma corks the socket, which holds each chunk back for up to 200ms
+      request.env['puma.socket'].setsockopt(Socket::IPPROTO_TCP, Socket::TCP_CORK, 0)
+
+      # The timeout applies until the stream starts; a started stream runs on
+      begin
+        loop do
+          out << output['stream'].next.to_s
+        end
+      rescue Puma::ConnectionError
+        raise
+      rescue StandardError => e
+        context.error(e.full_message + "\n" + e.backtrace.join("\n"))
+        raise Puma::ConnectionError
+      ensure
+        logger.end
+      end
+    end
+
+    # HEAD, 204 and 304 responses close the body without iterating it
+    response.body = Rack::BodyProxy.new(body) { logger.end }
+    return response
+  end
+
+  logger.end
   response.body = output['body']
   response
 end

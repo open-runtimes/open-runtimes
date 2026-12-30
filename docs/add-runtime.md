@@ -154,15 +154,32 @@ reference implementation):
 4. **Build the context** and call the user's function with it:
    - `context.req` — `bodyBinary` / `bodyText` / `bodyJson` / `body`, `headers`,
      `method`, `scheme`, `host`, `port`, `path`, `query`, `queryString`, `url`.
+     `raw` exposes the underlying request object of the HTTP library the
+     runtime is built on (for example aiohttp's `web.Request` in Python, or
+     Javalin's `Context` in Java and Kotlin). It is passed through as-is, so it
+     still carries the `x-open-runtimes-*` control headers; make sure its body
+     stays readable after the runtime has buffered it. The JavaScript runtimes
+     (Node.js, Bun, Deno) instead build a native Fetch API `Request` carrying
+     the same URL, headers and body as `context.req`.
    - `context.res` — `text(body, status?, headers?)`, `json(obj, …)`,
      `binary(bytes, …)`, `empty()`, `redirect(url, status?, headers?)`,
      `send(body, …)`.
    - `context.log(...)` / `context.error(...)` for logging.
-5. **Enforced headers**: merge `OPEN_RUNTIMES_HEADERS` (JSON) over the response headers.
+5. **Enforced headers**: merge `OPEN_RUNTIMES_HEADERS` (JSON) over the **request**
+   headers in `context.req.headers`, after the reserved headers are stripped, so the
+   configured values win over anything the caller sent. `testEnforcedHeaders` reads
+   them back out of `context.req.headers`; they are not response headers.
 6. Wrap the user function in try/catch and surface errors via the logger; missing
    return → `500` with a clear message.
 
-Functions return whatever `context.res.*` produces. Example user function:
+Functions return whatever `context.res.*` produces. Runtimes whose HTTP library
+has a value-type response additionally accept that native response object and
+convert it to what `context.res.*` produces: a Fetch API `Response` in the
+JavaScript runtimes (Node.js, Bun, Deno), aiohttp's `web.Response` in Python and
+shelf's `Response` in Dart. The JavaScript runtimes and Dart send any non-empty
+body through the same path as `context.res.sendStream()`. Python reads the body
+into memory and rejects bodies it cannot read (for example aiohttp's
+`StreamResponse`) with a clear error. Example user function:
 
 ```js
 module.exports = async (context) => {
@@ -184,7 +201,7 @@ file.
 ```toml
 [<runtime>]
 entry = "tests.<ext>"                       # default test entrypoint file
-versions = ["1.83"]                          # tested versions, newest first
+versions = ["1.99"]                         # tested versions, newest first
 commands = { install = "<install cmd>", start = "bash helpers/server.sh" }
 formatter = { prepare = "...", check = "...", write = "..." }
 tools = "<binary> --version"                 # smoke-checked toolchain
@@ -196,10 +213,14 @@ test = "Serverless/<Name>.php"               # PHPUnit test class (see §6)
 
 ```toml
 [<runtime>.build.versions]
-"1.83" = { base = "rust:1.83-alpine3.21" }
+"1.99" = { base = "rust:1.99.1-alpine3.24", eol = "2026-11-12" }
 ```
 
-Always pin the most specific base image (patch version + distro). Optional
+Always pin the most specific base image (patch version + distro). `eol` is the
+upstream end-of-life date of the line, or `false` when upstream publishes none.
+Add a policy for the runtime to `ci/lifecycle/policy.ts` (where its release
+lines and EOL dates come from) and let `bun ci/lifecycle.ts eol` write the
+field; CI runs `bun ci/lifecycle.ts check`. Optional
 per-version keys: `args` (Dockerfile build args), `platforms`, `version_dir`
 (overlay dir override), `build_base` (php only). A `[<runtime>.build]` table can
 set family-wide `platforms`, `image`, or `runtime_dir`.
@@ -213,8 +234,8 @@ Each `[<runtime>.build.versions]` key publishes the image tag
 bun ci/bake.ts
 ```
 
-CI rejects the change if `docker-bake.json` is stale or if the `versions` list
-and the build version list drift apart.
+CI rejects the change if `docker-bake.json` is stale, if the `versions` list
+and the build version list drift apart, or if a build version has no `eol`.
 
 ## 6. Adding tests
 
@@ -244,7 +265,7 @@ and the build version list drift apart.
 3. Run the tests locally:
 
    ```bash
-   make test ID=<runtime>-<version>      # e.g. make test ID=rust-1.83
+   make test ID=<runtime>-<version>      # e.g. make test ID=rust-1.99
    ```
 
    This builds the image, stages your fixtures, and runs the suite. See

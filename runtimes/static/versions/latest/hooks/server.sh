@@ -1,12 +1,37 @@
 #!/bin/bash
 set -e
-shopt -s dotglob
+
+ROOT=/usr/local/server/src/function
+if [ -d "$OPEN_RUNTIMES_CODE_PATH" ]; then
+	ROOT="$OPEN_RUNTIMES_CODE_PATH"
+	# Mixed code/archive volumes need a filtered root, just like extraction's
+	# symlink tree. URI rewrites cannot hide artifacts from encoded requests.
+	for artifact in code.sqfs code.tar code.tar.gz code.gz .extracted; do
+		if [ -e "$ROOT/$artifact" ] || [ -L "$ROOT/$artifact" ]; then
+			ROOT=$(mktemp -d)
+			(
+				set -o pipefail
+				tar -C "$OPEN_RUNTIMES_CODE_PATH" --exclude='./code.sqfs' --exclude='./code.tar' --exclude='./code.tar.gz' --exclude='./code.gz' --exclude='./.extracted' -cf - . |
+					tar -C "$ROOT" -xf -
+				# Rebase in-root links, including absolute targets, into the copy.
+				code_root=$(readlink -f "$OPEN_RUNTIMES_CODE_PATH")
+				find "$ROOT" -type l -print0 | while IFS= read -r -d '' link; do
+					target=$(readlink -f "$OPEN_RUNTIMES_CODE_PATH/${link#"$ROOT/"}") || continue
+					case "$target" in
+					"$code_root" | "$code_root"/*) ln -sfn "$ROOT${target#"$code_root"}" "$link" ;;
+					esac
+				done
+			)
+			break
+		fi
+	done
+fi
 
 # Write files to serve system routes
-mkdir -p /usr/local/server/src/function/__opr
-echo -n "OK" >/usr/local/server/src/function/__opr/health.txt
+mkdir -p "$ROOT/__opr"
+echo -n "OK" >"$ROOT/__opr/health.txt"
 if [ -f "/mnt/telemetry/timings.txt" ]; then
-	cp /mnt/telemetry/timings.txt /usr/local/server/src/function/__opr/timings.txt
+	cp /mnt/telemetry/timings.txt "$ROOT/__opr/timings.txt"
 fi
 
 # Basic auth
@@ -20,12 +45,13 @@ fi
 if [ -z "$OPEN_RUNTIMES_STATIC_FALLBACK" ]; then
 	PAGE_FALLBACK=""
 else
-	PAGE_FALLBACK="/usr/local/server/src/function/$OPEN_RUNTIMES_STATIC_FALLBACK"
+	PAGE_FALLBACK="$ROOT/$OPEN_RUNTIMES_STATIC_FALLBACK"
 fi
 
 # 404 page design fallback
-if [ ! -e "/mnt/resources/404.html" ]; then
-	cp /usr/local/server/404.html /mnt/resources/404.html
+PAGE_404="/mnt/resources/404.html"
+if [ ! -e "$PAGE_404" ]; then
+	PAGE_404="/usr/local/server/404.html"
 fi
 
 # Generate dynamic config.toml with HEADER_NAME support
@@ -42,7 +68,7 @@ sanitize_int() {
 }
 
 # Follow symlinks in the served dir. Off by default (path-escape defense);
-# enable when code is mounted as symlinks (e.g. sidecar), else those paths 404.
+# Enable only for links within the document root; external targets still 404.
 OPEN_RUNTIMES_STATIC_FOLLOW_SYMLINKS="$(echo "${OPEN_RUNTIMES_STATIC_FOLLOW_SYMLINKS:-false}" | tr '[:upper:]' '[:lower:]')"
 if [ "$OPEN_RUNTIMES_STATIC_FOLLOW_SYMLINKS" = "true" ]; then
 	DISABLE_SYMLINKS="false"
@@ -108,11 +134,11 @@ exec static-web-server \
 	-p 3000 \
 	--log-level info \
 	--basic-auth="$AUTH" \
-	--page404="/mnt/resources/404.html" \
+	--page404="$PAGE_404" \
 	--page-fallback="$PAGE_FALLBACK" \
 	--ignore-hidden-files false \
 	--disable-symlinks "$DISABLE_SYMLINKS" \
 	--compression false \
 	--cache-control-headers false \
 	--config-file /tmp/config.toml \
-	-d /usr/local/server/src/function
+	-d "$ROOT"

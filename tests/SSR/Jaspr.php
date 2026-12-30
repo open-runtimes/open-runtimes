@@ -44,6 +44,35 @@ class Jaspr extends SSR
         self::assertStringContainsString('HIDDEN_FILE', $response['body']);
     }
 
+    public function testSymlinkedCodePath(): void
+    {
+        $image = trim(shell_exec("docker inspect --format='{{.Image}}' open-runtimes-test-serve") ?? '');
+        self::assertNotEmpty($image);
+        $container = 'open-runtimes-test-jaspr-code-path';
+        try {
+            exec('docker create --name ' . escapeshellarg($container)
+                . ' --network openruntimes --entrypoint bash'
+                . ' -e OPEN_RUNTIMES_CODE_PATH=/mnt/function'
+                . ' -e OPEN_RUNTIMES_SECRET=test-secret-key '
+                . escapeshellarg($image) . ' -c '
+                . escapeshellarg('mkdir -p /mnt/telemetry && exec bash helpers/start.sh "bash helpers/jaspr/server.sh"') . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, implode("\n", $output));
+            // The built tree as a directory, which extract.sh symlinks into the function path
+            exec('docker cp open-runtimes-test-serve:/usr/local/server/src/function - | docker cp - ' . escapeshellarg($container . ':/mnt')
+                . ' && docker start ' . escapeshellarg($container) . ' 2>&1', $output, $code);
+            self::assertSame(0, $code, implode("\n", $output));
+            Client::$host = $container;
+            $this->awaitHostReady();
+
+            $response = Client::execute(url: '/static.txt', method: 'GET');
+            self::assertEquals(200, $response['code']);
+            self::assertEquals('Sample file', $response['body']);
+        } finally {
+            shell_exec('docker rm -f ' . escapeshellarg($container) . ' 2>&1');
+            Client::$host = 'open-runtimes-test-serve';
+        }
+    }
+
     public function testModclean(): void
     {
         $this->markTestSkipped('Dart builds have no node_modules to prune');
