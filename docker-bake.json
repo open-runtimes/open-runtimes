@@ -462,7 +462,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "denoland/deno:alpine-2.9.8",
+        "BASE_IMAGE": "denoland/deno:alpine-2.9.10",
         "NPM_VERSION": "12.2.1"
       },
       "platforms": [
@@ -677,7 +677,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.15.2-alpine3.24"
+        "BASE_IMAGE": "python:3.15.3-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -700,7 +700,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "python:3.14.10-alpine3.24"
+        "BASE_IMAGE": "python:3.14.11-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -1944,7 +1944,7 @@
         "version": "./runtimes/kotlin/versions/2.5"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23"
+        "BASE_IMAGE": "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23"
       },
       "platforms": [
         "linux/amd64",
@@ -1967,7 +1967,7 @@
         "version": "./runtimes/kotlin/versions/2.3"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23"
+        "BASE_IMAGE": "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23"
       },
       "platforms": [
         "linux/amd64",
@@ -2106,7 +2106,7 @@
         "version": "./runtimes/java/versions/25"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:25.0.5_8-jdk-alpine-3.23",
+        "BASE_IMAGE": "eclipse-temurin:25.0.5.1_2-jdk-alpine-3.23",
         "SYSTEM_PACKAGES": "curl"
       },
       "platforms": [
@@ -2154,7 +2154,7 @@
         "version": "./runtimes/java/versions/21.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:21.0.13_9-jdk-alpine-3.23"
+        "BASE_IMAGE": "eclipse-temurin:21.0.13.1_2-jdk-alpine-3.23"
       },
       "platforms": [
         "linux/amd64",
@@ -2200,7 +2200,7 @@
         "version": "./runtimes/java/versions/17.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:17.0.21_9-jdk-jammy"
+        "BASE_IMAGE": "eclipse-temurin:17.0.21.1_2-jdk-jammy"
       },
       "platforms": [
         "linux/amd64",
@@ -2223,7 +2223,7 @@
         "version": "./runtimes/java/versions/11.0"
       },
       "args": {
-        "BASE_IMAGE": "eclipse-temurin:11.0.33_10-jdk-jammy"
+        "BASE_IMAGE": "eclipse-temurin:11.0.33.1_1-jdk-jammy"
       },
       "platforms": [
         "linux/amd64",
@@ -2462,7 +2462,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "golang:1.27.4-alpine3.24"
+        "BASE_IMAGE": "golang:1.27.5-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2485,7 +2485,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "golang:1.26.11-alpine3.24"
+        "BASE_IMAGE": "golang:1.26.12-alpine3.24"
       },
       "platforms": [
         "linux/amd64",
@@ -2727,7 +2727,7 @@
         "version": "./docker/empty"
       },
       "args": {
-        "BASE_IMAGE": "joseluisq/static-web-server:2.44.3-alpine"
+        "BASE_IMAGE": "joseluisq/static-web-server:2.44.4-alpine"
       },
       "platforms": [
         "linux/amd64",
