@@ -1,6 +1,9 @@
 import axiod from "https://deno.land/x/axiod/mod.ts";
 import { decodeBase64, encodeBase64 } from "./deps.ts";
 
+// Executions of nativeLogsOverlap that wait for a second one
+const waiting: (() => void)[] = [];
+
 export default async function (context: any) {
   const action = context.req.headers["x-action"];
 
@@ -191,6 +194,23 @@ When you can have two!
       context.error("B".repeat(9000));
 
       return context.res.text("");
+    case "nativeLogsName":
+      return context.res.text(console.log.name);
+    case "nativeLogsOverlap": {
+      // Two executions overlap, and the one named in x-last ends last
+      const resume = waiting.pop();
+      if (resume) {
+        resume();
+      } else {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+      }
+      const order = resume ? "second" : "first";
+      if (order === context.req.headers["x-last"]) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        console.log("Late log");
+      }
+      return context.res.text(order);
+    }
     case "library":
       const todo = (await axiod.get(
         `https://dummyjson.com/todos/${context.req.bodyRaw}`,

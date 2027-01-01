@@ -7,6 +7,7 @@ use Tests\Serverless;
 
 class Node extends Serverless
 {
+    use NativeLogs;
     use NativeResponse;
     use RawRequest;
 

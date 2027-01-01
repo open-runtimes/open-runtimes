@@ -3,6 +3,9 @@ import superjson from "superjson";
 
 import { config } from "./config";
 
+// Loggers that have the console overridden, oldest first
+const overriding: Logger[] = [];
+
 export class Logger {
   static TYPE_ERROR = "error";
   static TYPE_LOG = "log";
@@ -99,6 +102,8 @@ export class Logger {
       return;
     }
 
+    // Covers an execution that failed before it reverted
+    this.revertNativeLogs();
     this.enabled = false;
 
     await Promise.all(
@@ -119,11 +124,9 @@ export class Logger {
       return;
     }
 
-    this.nativeLogsCache.stdlog = console.log.bind(console);
-    this.nativeLogsCache.stderror = console.error.bind(console);
-    this.nativeLogsCache.stdinfo = console.info.bind(console);
-    this.nativeLogsCache.stddebug = console.debug.bind(console);
-    this.nativeLogsCache.stdwarn = console.warn.bind(console);
+    const { log, error, info, debug, warn } = console;
+    this.nativeLogsCache = { log, error, info, debug, warn };
+    overriding.push(this);
 
     console.log =
       console.info =
@@ -136,15 +139,19 @@ export class Logger {
   }
 
   revertNativeLogs() {
-    if (!this.enabled) {
+    const index = overriding.indexOf(this);
+    if (index === -1) {
       return;
     }
 
-    console.log = this.nativeLogsCache.stdlog;
-    console.error = this.nativeLogsCache.stderror;
-    console.debug = this.nativeLogsCache.stddebug;
-    console.warn = this.nativeLogsCache.stdwarn;
-    console.info = this.nativeLogsCache.stdinfo;
+    overriding.splice(index, 1);
+    const newer = overriding[index];
+    if (newer) {
+      // The newer execution keeps the console and restores it for both
+      newer.nativeLogsCache = this.nativeLogsCache;
+    } else {
+      Object.assign(console, this.nativeLogsCache);
+    }
   }
 
   // Recreated from https://www.php.net/manual/en/function.uniqid.php
