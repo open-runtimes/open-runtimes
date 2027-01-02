@@ -518,7 +518,7 @@ image = "python-ml"
 "1.0" = { base = "oven/bun:1.0.36-alpine", args = { NPM_VERSION = "10.9.9" }, eol = false }
 
 [rust.build.versions]
-"1.100" = { base = "rust:1.100.1-alpine3.24", eol = false }
+"1.100" = { base = "rust:1.100.1-alpine3.24", eol = "2026-12-24" }
 "1.99" = { base = "rust:1.99.1-alpine3.24", eol = "2026-11-12" }
 "1.83" = { base = "rust:1.83-alpine", eol = "2025-01-09" }
 
